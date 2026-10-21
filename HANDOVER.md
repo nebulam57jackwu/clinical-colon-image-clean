@@ -1,12 +1,12 @@
 # Project Handover Status — clinical-colon-image-clean
 
-Updated: 2026-10-21 20:58 CST
+Updated: 2026-10-21 20:59 CST
 From: Codex — requested commit and push
 To: Claude Code or Codex
 Mode: pipeline
-Writer: Codex (ACTIVE — requested commit and push)
+Writer: RELEASED
 Checkpoint: 6542602 Release synchronized handoff
-Expected tree: commit the reviewed implementation/documentation changes; preserve ignored runtime outputs and do not include controlled data
+Expected tree: clean tracked state after the reviewed commit; preserve ignored runtime outputs and do not include controlled data
 
 ## 1. Current State
 
@@ -63,12 +63,13 @@ the safety behavior with local synthetic data only.
 - [x] Export the full approved `colon-esd-t1crc-cropped-v0.1.0` source without `--limit`, run `classification_partitions.py`, and audit patient counts/intersections. Frozen output: `outputs/approved-full-20261003/partitions.csv`.
 - [x] Add and verify the formal classification metadata schema, blank template, validator, and synthetic fixtures without generating a real sidecar.
 - [x] Add reviewer-required tests without changing quality-reason allowlist, run_id format, or real provenance policy.
+- [x] Commit the reviewed changes as `dfd22d6 Add classification metadata validator`; push `main` after final handoff verification.
 
 ### Known bugs or risks
 
 - The exporter still depends on the external lake's DuckDB schema and runtime; this repository does not contain a complete environment lock or the lake data.
 - The local data snapshot under `data/` is ignored and must never be committed or uploaded with the public repository.
-- The v0.2 classification sidecar is planned documentation only; modality, device, ROI and `lesion_group_id` are not yet emitted by the exporter.
+- The v0.2 classification sidecar contract, template and validator exist; modality, device, ROI and `lesion_group_id` are still not emitted by the exporter.
 - The partition utility does not yet merge a newly added cohort into an existing frozen partition; append-stability needs a versioned previous-partition workflow before formal longitudinal use.
 - No WLI/full-frame, tight-ROI or ROI+context model has been implemented or evaluated; no accuracy improvement is claimed.
 - No classification sidecar was available for this run, so lesion-level intersection, modality, ROI, device and label provenance remain unaudited; the raw index manifest was intentionally not used as a substitute.
@@ -135,22 +136,28 @@ the safety behavior with local synthetic data only.
 - Added candidate `schema_version`/width/height failures and ROI tests for inclusive image boundaries, negative coordinates, `NaN`, and `Infinity`.
 - `./scripts/verify.sh` PASS: 21 tests PASS and 1 optional DuckDB-backed test SKIP; no quality-reason allowlist, run_id format, or real provenance policy changes.
 
+2026-10-21 requested commit preparation (finalized 20:59 CST):
+
+- `dfd22d6 Add classification metadata validator` contains the reviewed implementation, schema,
+  template, tests, documentation, and this handoff's active-claim state.
+- Pre-push verification remains PASS: 21 tests PASS, 1 optional DuckDB-backed test SKIP, and
+  `git diff --cached --check` PASS.
+
 ## 5. Working Tree and Recovery
 
 - The source directory was moved from the parent repository. The parent repository must record the deletion and pointer update separately.
 - `outputs/` and clinical artifacts are ignored; recover source from this Git repository after the initial commit.
 
 - Branch: `main`
-- Starting checkpoint: `6542602`
-- Staged changes: none
-- Unstaged changes: implementation and documentation changes listed below
-- Untracked files: `scripts/classification_partitions.py`, `tests/test_classification_partitions.py`
-- Untracked files from this objective: `schemas/classification_metadata.md`, `templates/classification_metadata.csv.example`, `scripts/validate_classification_metadata.py`, `tests/test_validate_classification_metadata.py`
+- Starting checkpoint: `dfd22d6`
+- Staged changes: none after commit
+- Unstaged changes: none after commit
+- Untracked files: none after commit
 - Ignored runtime outputs: `outputs/approved-full-20261003/candidates.csv`, `outputs/approved-full-20261003/partitions.csv`
 - Recovery: preserve unknown changes; never reset or discard them without user approval.
 
-Expected changed paths after checkpoint: `HANDOVER.md`, `Makefile`, `README.md`, `docs/06-implementation-plan.md`, `docs/08-image-classification-experiments.md`, `docs/agent/DECISIONS.md`, `docs/agent/PROJECT.md`, `schemas/records.md`, `schemas/classification_metadata.md`, `templates/classification_metadata.csv.example`, `scripts/classification_partitions.py`, `scripts/validate_classification_metadata.py`, `tests/test_classification_partitions.py`, and `tests/test_validate_classification_metadata.py`.
-- No checkpoint commit was created; the implementation remains uncommitted by instruction.
+Expected changed paths after checkpoint: none; ignored runtime outputs remain outside Git.
+- Source checkpoint commit `dfd22d6` was created at the user's request; the handoff release state will be committed separately before push.
 
 ## 6. Direct Command for the Next Agent
 
