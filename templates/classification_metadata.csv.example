@@ -1,0 +1,1 @@
+schema_version,run_id,image_id,patient_key,lesion_group_id,frame_group_id,modality,magnification,device_id,roi_source,roi_box_xyxy,quality_status,quality_reason_codes,depth_label,label_source,label_revision

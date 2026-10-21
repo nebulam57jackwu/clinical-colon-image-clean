@@ -74,9 +74,30 @@ T1b 或深部侵犯病例可能是少數類別，應比較 focal loss、class-we
 
 最可能帶來實際改善的組合是：**ROI＋context crop → focal loss／平衡取樣 → lesion-level aggregation → WLI／IEE fusion**。這只是實驗優先順序；必須在固定 endpoint、patient-level split 與獨立 holdout 下驗證，才能判定是真正的 generalization gain，而不是資料洩漏或背景 shortcut。
 
+### 5.1 第一個可執行的 split utility
+
+目前已提供 `scripts/classification_partitions.py` 作為 baseline 的安全前置，不代表模型已完成。它：
+
+- 讀取既有 v0.1 `candidates.csv`，以 pseudonymous `patient_key` 做 deterministic `development/calibration/test` 分區；不使用影像順序、檔名或路徑猜分組。
+- 使用固定 seed 和 `partition_version`，輸出只含 `patient_key,role,partition_version,seed` 的 `partitions.csv`，並拒絕覆寫既有輸出。
+- 可選擇讀取完整的 classification metadata sidecar；檢查 image 覆蓋與 patient key 一致，並拒絕同一非空 `lesion_group_id` 對應多個患者。
+- 沒有完整 sidecar 時仍可建立 patient-level split，但不能宣稱 lesion-level grouping 已驗證；`unknown/pending` group 保持未分組。
+
+在有至少三個患者且不是 smoke test 的候選清單上執行：
+
+```bash
+.venv/bin/python scripts/classification_partitions.py \
+  --candidates outputs/<run_id>/candidates.csv \
+  --output outputs/<run_id>/partitions.csv \
+  --partition-version crc-lst-patient-v0.1 \
+  --seed 20260917
+```
+
+完成並審核這份 partition 後，才進入相同 split 下的 WLI/full-frame、tight-ROI 和 ROI＋context baseline；本工具本身不讀取影像、不產生 ROI，也不產生 accuracy。
+
 ## 6. 資料契約補充：不要破壞現有 v0.1 exporter
 
-目前 `scripts/export_lake_manifest.py` 產出的 `candidates.csv` 是 v0.1，欄位沒有 WLI/NBI、magnification、device、lesion ROI 或跨 frame 的 lesion grouping。為保持既有匯出相容性，不要直接改變 v0.1 欄位順序；模型實驗應先建立以 `image_id` join 的 v0.2 sidecar 或擴充 manifest。
+目前 `scripts/export_lake_manifest.py` 產出的 `candidates.csv` 是 v0.1，欄位沒有 WLI/NBI、magnification、device、lesion ROI 或跨 frame 的 lesion grouping。為保持既有匯出相容性，不要直接改變 v0.1 欄位順序；模型實驗應使用以 `image_id` join 的 v0.2 sidecar。正式欄位、unknown/pending 規則和 validator 見 [`schemas/classification_metadata.md`](../schemas/classification_metadata.md)。
 
 建議的 classification metadata 欄位：
 
@@ -92,7 +113,7 @@ T1b 或深部侵犯病例可能是少數類別，應比較 focal loss、class-we
 | `quality_status` / `quality_reason_codes` | 優先 join 既有 `quality_review.csv` 與 `quality_metrics.csv`，不重複創造互相矛盾的 blur 欄位。 |
 | `depth_label` / `label_source` / `label_revision` | pathology 或專家標籤需帶來源與版本；`unknown/pending` 不得自動變成 negative。 |
 
-詳細欄位契約見 [`schemas/records.md`](../schemas/records.md) 的「影像分類實驗延伸」；目前這些是 planned contract，尚未代表 exporter 已經能產生所有欄位。
+完整欄位契約見 [`schemas/classification_metadata.md`](../schemas/classification_metadata.md)；[`templates/classification_metadata.csv.example`](../templates/classification_metadata.csv.example) 是空白 header-only template，`scripts/validate_classification_metadata.py` 只讀驗證，不代表 exporter 已經能產生所有欄位，也不會替真實資料填值。
 
 ## 7. 每次實驗的最低記錄
 

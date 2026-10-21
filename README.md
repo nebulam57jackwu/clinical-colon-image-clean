@@ -65,8 +65,10 @@ PYTHON=.venv/bin/python make verify
 | 功能 | 目前狀態 |
 |---|---|
 | 讀取 lake 並匯出假名化候選清單 | **已實作**：`scripts/export_lake_manifest.py`；曾以 3 筆索引冒煙測試 |
+| CRC LST patient-level partition | **已實作第一步**：`scripts/classification_partitions.py`；只用假名化 patient key，支援 optional v0.2 sidecar 驗證 |
+| Classification metadata sidecar contract | **已實作契約與唯讀 validator**：[`schemas/classification_metadata.md`](schemas/classification_metadata.md)、[`templates/classification_metadata.csv.example`](templates/classification_metadata.csv.example)、`scripts/validate_classification_metadata.py`；尚未產生真實 sidecar |
 | Walsh–Hadamard / KS 模糊分數 | **lake repo 已有**：`../clinical-image-lake/scripts/blur_detection/detect_blur.py`；門檻仍須針對本任務校準 |
-| 患者抽樣與分區、影像解碼/雜湊全量驗證 | **待開發**：已有手冊與驗收契約 |
+| 患者抽樣與完整性驗證 | **待開發**：patient-level split safety utility 已有；完整抽樣、影像解碼與雜湊驗證仍按手冊實作 |
 | Encoder、向量索引、檢索排序與閾值校準 | **待開發** |
 | 污物、曝光、反光指標與綜合品質決策 | **待開發**；先以專家審核資料建立標準 |
 | SAM adapter、標註工具匯入匯出、專家定稿閘門 | **待開發** |
@@ -90,3 +92,27 @@ test ! -e "$CLEAN_RUN/candidates.csv" && \
 這是依 `image_id` 排序的 100 筆連通性測試，不是隨機研究樣本。正式抽樣要按患者分組，詳見第 1 章。MacBook 可作 SSH 操作端；候選圖與模型推論在有 lake 路徑和計算環境的伺服器上處理。
 
 模型資料查核日期：2026-09-17。靜態影像比較 SAM 2.1、SAM 3 image 與適合的醫療候選；SAM 3.1 的 Object Multiplex 屬影片追蹤更新，不能只依版本號宣稱其為本地大腸鏡病灶分割 SOTA。來源及選型方法見第 4 章。
+
+## CRC LST baseline 的第一個可執行步驟
+
+先對足夠的候選清單建立 patient-level 三分法；不要把 3 筆連通性 smoke test 當研究資料。輸出放在被忽略的 runtime 目錄，並以新的 `partition_version` 凍結：
+
+```bash
+.venv/bin/python scripts/classification_partitions.py \
+  --candidates outputs/pilot-001/candidates.csv \
+  --output outputs/pilot-001/partitions.csv \
+  --partition-version crc-lst-patient-v0.1 \
+  --seed 20260917
+```
+
+工具按固定 seed 對 pseudonymous `patient_key` 做 deterministic assignment，輸出 `development/calibration/test` 的 `partitions.csv`；不從路徑、檔名或 label 推測分組。若有完整的 classification sidecar，可另加 `--classification-metadata`；工具會檢查 image 覆蓋、patient key 一致性，以及非空 `lesion_group_id` 不得跨患者。既有輸出不會被覆寫。這是 split safety utility，不是已完成的模型或 accuracy 評估。
+
+Classification metadata 必須遵守 [v0.2 sidecar schema](schemas/classification_metadata.md)，可用唯讀 validator 檢查：
+
+```bash
+python3 scripts/validate_classification_metadata.py \
+  --candidates outputs/<run_id>/candidates.csv \
+  --metadata /controlled/runtime/classification_metadata.csv
+```
+
+公開 repo 只提供 [header-only blank template](templates/classification_metadata.csv.example)；測試使用 synthetic fixtures，不會生成真實 sidecar。

@@ -27,9 +27,10 @@ manifests. The repository is a workflow contract plus early tooling, not a compl
 - `docs/08-image-classification-experiments.md`: literature-grounded CRC LST invasion-depth
   classification plan covering ROI/context, modality pairing, class imbalance, lesion aggregation,
   device shift, and fixed-endpoint evaluation.
-- Classification metadata is a planned v0.2 sidecar/manifest extension. It must preserve the v0.1
-  exporter contract and add traceable `lesion_group_id`, modality, magnification, device, ROI and
-  label provenance rather than guessing them from paths.
+- Classification metadata is a formal v0.2 sidecar contract, blank template, and read-only validator;
+  the exporter still does not emit it. It must preserve the v0.1 exporter contract and add
+  traceable `lesion_group_id`, modality, magnification, device, ROI and label provenance rather
+  than guessing them from paths. Unknown/pending values remain explicit.
 - `outputs/`, `data/`, masks, databases, and model artifacts: local/ignored runtime material;
   never publish them with the public repository.
 

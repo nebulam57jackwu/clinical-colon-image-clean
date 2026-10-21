@@ -48,3 +48,59 @@ protocol-derived; it cannot be inferred from paths or filenames.
 Consequences: The repo can be shared publicly as a code/documentation collaboration surface,
 while clinical images, masks, manifests, model weights and lake-derived data remain outside GitHub.
 No accuracy improvement is claimed until an independent patient-level holdout is evaluated.
+
+## 2026-10-03 — Patient-level split safety utility
+
+Context: The first CRC LST baseline requires a frozen patient-level split, but the repository
+does not yet contain a model or a classification metadata exporter. The existing v0.1 candidate
+exporter must remain backward-compatible.
+
+Decision: Add a stdlib-only `scripts/classification_partitions.py` utility that reads candidates,
+optionally validates a complete classification sidecar, assigns patients deterministically from a
+fixed seed, and writes only the planned `partitions.csv` patient-level contract. Require at least
+three patients for the three-way baseline, reject missing/conflicting patient keys, reject
+cross-patient non-empty lesion groups in the sidecar, and refuse output overwrite. Do not infer
+lesion groups, modality, ROI, or labels from paths or filenames.
+
+Consequences: The first baseline can freeze a reproducible split without adding clinical data or
+model dependencies to the public repo. A sidecar-free split is patient-safe but cannot claim that
+lesion-level grouping was verified; model training and the full WLI/ROI/context ablation remain
+future work.
+
+## 2026-10-03 — Freeze approved full-source patient partition
+
+Context: The approved `colon-esd-t1crc-cropped-v0.1.0` source was checked read-only before use and
+contained 43,831 images from 571 pseudonymous patients with no missing patient keys or paths. The
+local `outputs/candidates-smoke.csv` and raw `index_visit_images_manifest.csv` were not valid
+inputs for this freeze; the latter has raw folder fields rather than the v0.1 candidate contract.
+
+Decision: Export the complete approved source without `--limit` and freeze
+`partition_version=crc-lst-patient-20261003-v1` with seed `20260917` under the ignored runtime
+directory `outputs/approved-full-20261003/`. Use the resulting patient-level assignments for the
+first baseline. Do not infer `lesion_group_id` from raw folder names or filenames.
+
+Evidence: The candidate export has 43,831 unique image rows and 571 unique patients. The frozen
+partition has development/calibration/test counts 343/114/114, no patient intersections, and an
+independent deterministic rebuild matches the file. No classification sidecar was available, so
+lesion-level intersection and modality/ROI/device/label provenance remain unaudited.
+
+Consequences: The patient-level split is reproducible and locally frozen, while the runtime files
+remain outside GitHub. A curated classification sidecar and integrity/quality review are required
+before training or any lesion-level claim.
+
+## 2026-10-20 — Formal classification metadata sidecar and validator
+
+Context: The frozen patient partition is available, but the exporter does not emit modality,
+device, ROI, frame/lesion grouping, or depth-label provenance. A public contract is needed before
+controlled operators create metadata, without fabricating clinical labels or reading pathology data.
+
+Decision: Define the exact v0.2 sidecar in `schemas/classification_metadata.md` with a header-only
+public template at `templates/classification_metadata.csv.example`. Add the stdlib-only,
+read-only `scripts/validate_classification_metadata.py`. It requires exact image coverage against
+v0.1 candidates, matching pseudonymous patient keys, no real lesion/frame group crossing patients,
+explicit legal `unknown`/`pending` states, bounded JSON ROI boxes, and label provenance that agrees
+with `Tis/T1a/T1b` versus unknown/pending labels.
+
+Consequences: Future controlled sidecars can be checked reproducibly while v0.1 remains unchanged.
+The public repo contains no real metadata rows, labels, images, masks, or pathology data; a valid
+schema and synthetic tests do not constitute clinical annotation or model evidence.

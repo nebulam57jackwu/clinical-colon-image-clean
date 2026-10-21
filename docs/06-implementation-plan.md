@@ -96,4 +96,6 @@ validate_release(release_manifest, artifacts, partitions) -> report
 6. 只有存在真實且可對齊的 WLI＋NBI/IEE 時才做 paired fusion；不可用 augmentation 假造另一 modality。
 7. 以 fixed-specificity sensitivity、AUROC、NPV、lesion/patient-level accuracy、calibration 和外部設備／時間 holdout 一起驗收。
 
-此工作包需要的 `modality`、`magnification`、`device_id`、`lesion_group_id` 和 ROI metadata 是 planned contract。先以 sidecar 或 v0.2 manifest 擴充，不改動既有 v0.1 `candidates.csv` 的欄位順序。
+此工作包需要的 `modality`、`magnification`、`device_id`、`lesion_group_id` 和 ROI metadata 已有 formal v0.2 sidecar contract。使用 sidecar 或 v0.2 manifest 擴充，不改動既有 v0.1 `candidates.csv` 的欄位順序；欄位與驗證規則見 `schemas/classification_metadata.md`，唯讀 validator 為 `scripts/validate_classification_metadata.py`。
+
+目前已先實作 `scripts/classification_partitions.py` 作為 WP09 的 split-safety 前置，並完成 formal sidecar schema、header-only template 與 `scripts/validate_classification_metadata.py`：validator 會檢查 `image_id` 完整覆蓋、patient join、lesion/frame group 不跨患者、unknown/pending、ROI bounds 與 label provenance。模型、ROI crop、augmentation、loss、aggregation 和 multimodal fusion 仍待後續工作包實作；本次沒有產生真實 sidecar。

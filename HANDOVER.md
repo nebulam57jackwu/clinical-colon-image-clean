@@ -1,12 +1,12 @@
 # Project Handover Status — clinical-colon-image-clean
 
-Updated: 2026-09-30 13:45 CST
-From: Codex — literature-guided image-classification collaboration update
+Updated: 2026-10-21 20:58 CST
+From: Codex — requested commit and push
 To: Claude Code or Codex
 Mode: pipeline
-Writer: RELEASED
-Checkpoint: 8535edf Record synchronized GitHub handoff
-Expected tree: clean; origin/main is synchronized through the final handoff refresh
+Writer: Codex (ACTIVE — requested commit and push)
+Checkpoint: 6542602 Release synchronized handoff
+Expected tree: commit the reviewed implementation/documentation changes; preserve ignored runtime outputs and do not include controlled data
 
 ## 1. Current State
 
@@ -32,6 +32,14 @@ the safety behavior with local synthetic data only.
 - [x] Added synthetic exporter contract tests and made the exporter reject existing outputs and symlink escapes.
 - [x] Added `docs/08-image-classification-experiments.md` with the literature table, five processing priorities, ablation order, evaluation guardrails, and public-safe metadata contract.
 - [x] Updated README, CONTRIBUTING, implementation plan, schema, PROJECT, DECISIONS, and preparation guidance so a junior collaborator can start from the public GitHub repository.
+- [x] Added the stdlib-only `scripts/classification_partitions.py` patient-level split utility without changing the v0.1 exporter contract.
+- [x] Added synthetic tests for deterministic/disjoint three-way partitions, complete sidecar validation, lesion-group patient consistency, and no-overwrite output behavior.
+- [x] Confirmed the approved full source `colon-esd-t1crc-cropped-v0.1.0` has 43,831 images, 571 pseudonymous patients, and no missing patient keys or paths.
+- [x] Exported the complete non-smoke v0.1 candidates and froze `partition_version=crc-lst-patient-20261003-v1` with seed `20260917` in `outputs/approved-full-20261003/`.
+- [x] Audited the frozen partition: 43,831 unique images, 571 unique patients, role counts development/calibration/test = 343/114/114, no patient intersections, and deterministic rebuild match.
+- [x] Defined the formal v0.2 classification metadata sidecar in `schemas/classification_metadata.md` and added the header-only public template `templates/classification_metadata.csv.example`.
+- [x] Added read-only `scripts/validate_classification_metadata.py` and synthetic tests for exact image coverage, patient joins, cross-patient groups, unknown/pending states, ROI format/bounds, and label provenance.
+- [x] Address reviewer-required coverage gaps only: frame-group cross-patient failure, malformed CSV row rejection, and candidate/ROI boundary/negative/non-finite cases.
 
 ### Touched paths and symbols
 
@@ -39,22 +47,32 @@ the safety behavior with local synthetic data only.
 - `docs/08-image-classification-experiments.md` and `schemas/records.md` classification metadata extension.
 - `scripts/export_lake_manifest.py:export_manifest` overwrite/path safety.
 - `tests/test_export_lake_manifest.py` synthetic exporter contract tests.
+- `scripts/classification_partitions.py` deterministic patient-level partitioning and optional sidecar checks.
+- `tests/test_classification_partitions.py` synthetic partition contract tests.
+- `schemas/classification_metadata.md` formal sidecar schema and `templates/classification_metadata.csv.example` blank template.
+- `scripts/validate_classification_metadata.py` read-only validator and `tests/test_validate_classification_metadata.py` synthetic contract tests.
 
 ## 2. Next Steps
 
-1. Share `https://github.com/nebulam57jackwu/clinical-colon-image-clean` and have the junior engineer read `CONTRIBUTING.md` and `docs/08-image-classification-experiments.md`.
-2. Have the junior engineer run the local verification and review the planned v0.2 classification sidecar without accessing clinical data.
-3. Implement the first patient-split WLI/full-frame, tight-ROI, and ROI+context baseline work package.
+1. In the controlled runtime, populate a real sidecar only from approved metadata and label sources; never infer fields from paths or filenames.
+2. Run `validate_classification_metadata.py` and complete integrity/quality review before model input preparation.
+3. Use the frozen partition with WLI/full-frame, tight-ROI, and ROI+context inputs in the controlled runtime; model training and accuracy evaluation remain future work.
 
 ### Exact next action
 
-- [ ] Have the next contributor clone the public repo, run `PYTHON=.venv/bin/python make verify`, and review the classification contract; acceptance is PASS with no clinical or lake-derived artifacts written by tests.
+- [x] Export the full approved `colon-esd-t1crc-cropped-v0.1.0` source without `--limit`, run `classification_partitions.py`, and audit patient counts/intersections. Frozen output: `outputs/approved-full-20261003/partitions.csv`.
+- [x] Add and verify the formal classification metadata schema, blank template, validator, and synthetic fixtures without generating a real sidecar.
+- [x] Add reviewer-required tests without changing quality-reason allowlist, run_id format, or real provenance policy.
 
 ### Known bugs or risks
 
 - The exporter still depends on the external lake's DuckDB schema and runtime; this repository does not contain a complete environment lock or the lake data.
 - The local data snapshot under `data/` is ignored and must never be committed or uploaded with the public repository.
 - The v0.2 classification sidecar is planned documentation only; modality, device, ROI and `lesion_group_id` are not yet emitted by the exporter.
+- The partition utility does not yet merge a newly added cohort into an existing frozen partition; append-stability needs a versioned previous-partition workflow before formal longitudinal use.
+- No WLI/full-frame, tight-ROI or ROI+context model has been implemented or evaluated; no accuracy improvement is claimed.
+- No classification sidecar was available for this run, so lesion-level intersection, modality, ROI, device and label provenance remain unaudited; the raw index manifest was intentionally not used as a substitute.
+- The new validator checks future sidecars but does not generate, infer, or approve clinical metadata; a passing synthetic test is not clinical annotation evidence.
 
 ### Out of scope
 
@@ -86,23 +104,58 @@ the safety behavior with local synthetic data only.
 - Checkpoint commit `2ad659d` contains the public collaboration and classification documentation changes.
 - `git push origin main` completed; the public repository is synchronized before this final handoff refresh.
 
+2026-10-03 patient-split baseline utility (finalized 12:12 CST):
+
+- `./scripts/verify.sh` PASS at 2026-10-03 12:10 CST; 8 tests PASS and 1 optional DuckDB-backed test SKIP under system Python because DuckDB is not installed there.
+- `python3 -m py_compile scripts/export_lake_manifest.py scripts/classification_partitions.py` PASS.
+- `git diff --check` PASS.
+- Tests use temporary synthetic CSVs only; no clinical image, lake-derived manifest, model artifact or output was written to the repository.
+
+2026-10-03 approved full candidate partition (finalized 21:05 CST):
+
+- Source: `colon-esd-t1crc-cropped-v0.1.0`; full export, no `--limit`; 43,831 candidate rows and 571 unique pseudonymous patients.
+- Candidate checks: unique `image_id`, source ID consistent, schema version `0.1`, no missing patient key/path.
+- Frozen partition: `crc-lst-patient-20261003-v1`, seed `20260917`, role counts `development=343`, `calibration=114`, `test=114`; patient intersections none; deterministic rebuild match.
+- `candidates.csv` SHA-256: `0c7521cae8462eccfee98886c7c715ee8aef985ae39acbaa25259f1aef57618f`.
+- `partitions.csv` SHA-256: `fe9231d880caafafb634e7d0d75a6ec49790c4221b443c7228f07e80ddff2f52`.
+- Lesion-level audit: unavailable because no complete classification sidecar exists; no lesion group was inferred from raw folder names.
+
+2026-10-20 classification metadata contract (finalized 18:38 CST):
+
+- `./scripts/verify.sh` PASS; 18 tests PASS and 1 optional DuckDB-backed test SKIP under system Python.
+- `python3 -m py_compile scripts/export_lake_manifest.py scripts/classification_partitions.py scripts/validate_classification_metadata.py` PASS.
+- Formal schema: `schemas/classification_metadata.md`; blank template has header only and no real rows.
+- Synthetic validator coverage: exact image coverage, patient-key join, duplicate IDs, lesion/frame groups not crossing patients, legal unknown/pending states, ROI JSON and image bounds, quality reason-code shape, and label provenance.
+- No controlled candidate, pathology record, image, mask, real label, or real sidecar was read or written for this objective.
+
+2026-10-20 reviewer gap closure (finalized 23:33 CST):
+
+- Added synthetic failure coverage for real `frame_group_id` values crossing patients.
+- `_read_csv` now rejects `DictReader` rows with `None` extra fields or missing field values; both malformed-row cases are tested.
+- Added candidate `schema_version`/width/height failures and ROI tests for inclusive image boundaries, negative coordinates, `NaN`, and `Infinity`.
+- `./scripts/verify.sh` PASS: 21 tests PASS and 1 optional DuckDB-backed test SKIP; no quality-reason allowlist, run_id format, or real provenance policy changes.
+
 ## 5. Working Tree and Recovery
 
 - The source directory was moved from the parent repository. The parent repository must record the deletion and pointer update separately.
 - `outputs/` and clinical artifacts are ignored; recover source from this Git repository after the initial commit.
 
 - Branch: `main`
-- Starting checkpoint: `2ad659d`
+- Starting checkpoint: `6542602`
 - Staged changes: none
-- Unstaged changes: none
-- Untracked files: none expected
+- Unstaged changes: implementation and documentation changes listed below
+- Untracked files: `scripts/classification_partitions.py`, `tests/test_classification_partitions.py`
+- Untracked files from this objective: `schemas/classification_metadata.md`, `templates/classification_metadata.csv.example`, `scripts/validate_classification_metadata.py`, `tests/test_validate_classification_metadata.py`
+- Ignored runtime outputs: `outputs/approved-full-20261003/candidates.csv`, `outputs/approved-full-20261003/partitions.csv`
 - Recovery: preserve unknown changes; never reset or discard them without user approval.
 
-Expected changed paths after checkpoint: none; the committed paths are listed in commit `2ad659d`.
+Expected changed paths after checkpoint: `HANDOVER.md`, `Makefile`, `README.md`, `docs/06-implementation-plan.md`, `docs/08-image-classification-experiments.md`, `docs/agent/DECISIONS.md`, `docs/agent/PROJECT.md`, `schemas/records.md`, `schemas/classification_metadata.md`, `templates/classification_metadata.csv.example`, `scripts/classification_partitions.py`, `scripts/validate_classification_metadata.py`, `tests/test_classification_partitions.py`, and `tests/test_validate_classification_metadata.py`.
+- No checkpoint commit was created; the implementation remains uncommitted by instruction.
 
 ## 6. Direct Command for the Next Agent
 
 > Read `.dual-agent-kit.json` and this Handover, confirm `Writer: RELEASED`, inspect Git state, and run
-> `./scripts/verify.sh`. Review the public collaboration and classification experiment changes,
-> then start the patient-split WLI/full-frame, tight-ROI, and ROI+context baseline work package.
-> Preserve the contracts, refresh this Handover, then release the writer. Do not commit unless the user explicitly asks.
+> `./scripts/verify.sh`. Before any controlled sidecar is used, run
+> `validate_classification_metadata.py` against the frozen candidates and the approved metadata
+> source. Preserve the v0.1 exporter and public-data boundary. Do not commit unless the user
+> explicitly asks.
