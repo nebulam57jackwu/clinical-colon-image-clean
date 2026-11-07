@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "event_id": "45fe7ffd-e2a6-41aa-b377-65f8f4889aef",
+  "project": "clinical-colon-image-clean",
+  "study_scope": "classification metadata v0.2 annotation dispatch",
+  "kind": "correction",
+  "occurred_at": "2026-11-07T22:45:19+08:00",
+  "recorded_at": "2026-11-07T22:45:19+08:00",
+  "summary": "Corrected dispatch CLI flags, separated modality evidence from depth-label provenance, and clarified controlled-data, grouping, quality and ROI requirements to match the v0.2 schema.",
+  "evidence": [
+    {
+      "source_id": "annotation-dispatch",
+      "locator": "docs/DISPATCH_MODALITY_LABEL_AND_ROI.md",
+      "revision": "sha256:9b9610f99c67253e99d04a3922c1428f09c454d152f9dc44d24520a9506e9ce4"
+    },
+    {
+      "source_id": "metadata-contract",
+      "locator": "schemas/classification_metadata.md",
+      "revision": "sha256:f17c8f67cb51b31d674bb9c600a2d600817496d0a2efe870525b481a798c9d99"
+    }
+  ],
+  "limitations": [
+    "Documentation correction only; no clinical annotation or model evaluation performed.",
+    "Pending central intake; no central repository writer claimed or cloud synchronization performed."
+  ],
+  "supersedes": null,
+  "delivery_status": "pending_central_intake"
+}

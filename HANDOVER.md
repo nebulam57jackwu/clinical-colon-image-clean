@@ -1,11 +1,11 @@
 # Project Handover Status — clinical-colon-image-clean
 
-Updated: 2026-10-21 20:59 CST
+Updated: 2026-11-07T22:49:15+08:00
 From: Codex — requested commit and push
 To: Claude Code or Codex
-Mode: pipeline
+Mode: solo
 Writer: RELEASED
-Checkpoint: 6542602 Release synchronized handoff
+Checkpoint: 26f23a8 reviewed; publication correction commit follows (see git log)
 Expected tree: clean tracked state after the reviewed commit; preserve ignored runtime outputs and do not include controlled data
 
 ## 1. Current State
@@ -13,6 +13,10 @@ Expected tree: clean tracked state after the reviewed commit; preserve ignored r
 ### 2026-09-22 — Split repository initialized
 
 Moved the task project out of `clinical-image-lake` into this standalone repository. The lake is an external read-only dependency; set `--lake-root /home/a01949/projects/clinical-image-lake` or `CLINICAL_IMAGE_LAKE_ROOT` when running the exporter. The project contains documentation, review contracts, templates, and a read-only candidate exporter. No clinical images, generated CSV outputs, or model weights are committed.
+
+### Publication objective (2026-11-07)
+
+Review all unpublished work, correct dispatch/schema inconsistencies, verify, commit and push main to origin/main. The publication review began from one unpublished commit with no additional staged, unstaged, or untracked changes; fetch confirmed ahead 1 / behind 0.
 
 ### Objective and acceptance
 
@@ -63,7 +67,7 @@ the safety behavior with local synthetic data only.
 - [x] Export the full approved `colon-esd-t1crc-cropped-v0.1.0` source without `--limit`, run `classification_partitions.py`, and audit patient counts/intersections. Frozen output: `outputs/approved-full-20261003/partitions.csv`.
 - [x] Add and verify the formal classification metadata schema, blank template, validator, and synthetic fixtures without generating a real sidecar.
 - [x] Add reviewer-required tests without changing quality-reason allowlist, run_id format, or real provenance policy.
-- [x] Commit the reviewed changes as `dfd22d6 Add classification metadata validator`; push `main` after final handoff verification.
+- [x] Review unpublished dispatch commit `26f23a8`, remove its external session URL, correct schema inconsistencies, and prepare the safe publication commit.
 
 ### Known bugs or risks
 
@@ -88,6 +92,17 @@ the safety behavior with local synthetic data only.
 - Never synthesize NBI/IEE or infer lesion groups from paths; keep unknown and pending values explicit.
 
 ## 4. Verification Evidence
+
+2026-11-07 requested review and publication:
+
+- Reviewed the complete unpublished commit `26f23a8`, staged/unstaged diffs, untracked inventory, and ignored clinical/runtime outputs; no secrets or clinical data are included in publication content.
+- Corrected dispatch invocation to use required --candidates/--metadata flags; modality provenance stays in controlled audit records rather than depth-label fields.
+- Clarified controlled CSV/ROI handling, unknown/pending states, grouping, quality reasons and optional ROI artifacts against the existing schema.
+- Baseline system Python verification PASS: 21 tests run, 20 passed and 1 optional DuckDB test skipped.
+- Full verification using `PYTHON=../clinical-image-lake/.venv/bin/python ./scripts/verify.sh` PASS: all 21 tests passed, no skips; compilation and whitespace checks passed.
+- Source-side correction event: `reports/progress-events/45fe7ffd-e2a6-41aa-b377-65f8f4889aef.json`; pending central intake (central writer not claimed; no cloud sync claimed).
+- Release verification PASS with the DuckDB environment via `scripts/agent-handoff.sh`; all 21 tests passed with no skips, compilation and whitespace checks passed, and the writer was released before publication commit.
+
 
 2026-09-23 collaboration-readiness pass:
 
@@ -149,15 +164,15 @@ the safety behavior with local synthetic data only.
 - `outputs/` and clinical artifacts are ignored; recover source from this Git repository after the initial commit.
 
 - Branch: `main`
-- Starting checkpoint: `dfd22d6`
+- Starting checkpoint: `26f23a8`
 - Staged changes: none after commit
 - Unstaged changes: none after commit
 - Untracked files: none after commit
 - Ignored runtime outputs: `outputs/approved-full-20261003/candidates.csv`, `outputs/approved-full-20261003/partitions.csv`
 - Recovery: preserve unknown changes; never reset or discard them without user approval.
 
-Expected changed paths after checkpoint: none; ignored runtime outputs remain outside Git.
-- Source checkpoint commit `dfd22d6` was created at the user's request; the handoff release state will be committed separately before push.
+Expected changed paths after publication commit: none; ignored runtime outputs remain outside Git.
+- The publication correction and source-side progress event are committed after this release state; see `git log` for the resulting SHA.
 
 ## 6. Direct Command for the Next Agent
 
