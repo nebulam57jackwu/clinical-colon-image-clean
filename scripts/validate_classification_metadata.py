@@ -7,9 +7,8 @@ import csv
 import json
 import math
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Iterable, Mapping
-
 
 SCHEMA_VERSION = "0.2"
 CANDIDATE_SCHEMA_VERSION = "0.1"

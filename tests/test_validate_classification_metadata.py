@@ -151,9 +151,8 @@ class ClassificationMetadataTests(unittest.TestCase):
         ):
             rows = [self.metadata_row(index) for index in range(6)]
             rows[0]["roi_box_xyxy"] = invalid_box
-            with self.subTest(invalid_box=invalid_box):
-                with self.assertRaisesRegex(ValueError, message):
-                    validate_metadata_rows(rows, self.candidates)
+            with self.subTest(invalid_box=invalid_box), self.assertRaisesRegex(ValueError, message):
+                validate_metadata_rows(rows, self.candidates)
 
     def test_candidate_schema_and_dimensions_are_checked(self) -> None:
         candidates = [dict(row) for row in self.candidates]
@@ -164,11 +163,10 @@ class ClassificationMetadataTests(unittest.TestCase):
         for field, value in (("width", "0"), ("height", "-1"), ("width", "not-an-integer")):
             candidates = [dict(row) for row in self.candidates]
             candidates[0][field] = value
-            with self.subTest(field=field, value=value):
-                with self.assertRaisesRegex(ValueError, "positive integer"):
-                    validate_metadata_rows(
-                        [self.metadata_row(index) for index in range(6)], candidates
-                    )
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, "positive integer"):
+                validate_metadata_rows(
+                    [self.metadata_row(index) for index in range(6)], candidates
+                )
 
     def test_label_provenance_is_required_for_real_labels(self) -> None:
         rows = [self.metadata_row(index) for index in range(6)]

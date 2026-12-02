@@ -1,6 +1,8 @@
 import csv
 import importlib.util
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +11,22 @@ from scripts import export_lake_manifest
 
 
 class ExporterSafetyTests(unittest.TestCase):
+    def test_default_lake_root_is_sibling_of_checkout(self) -> None:
+        environment = os.environ.copy()
+        environment.pop("CLINICAL_IMAGE_LAKE_ROOT", None)
+        result = subprocess.run(
+            [sys.executable, "-c", "from scripts.export_lake_manifest import DEFAULT_LAKE_ROOT; print(DEFAULT_LAKE_ROOT)"],
+            cwd=Path(__file__).resolve().parents[1],
+            env=environment,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(
+            Path(result.stdout.strip()),
+            Path(__file__).resolve().parents[1].parent / "clinical-image-lake",
+        )
+
     def test_refuses_to_overwrite_before_opening_database(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

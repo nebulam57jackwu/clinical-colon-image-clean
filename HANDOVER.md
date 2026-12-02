@@ -8,6 +8,18 @@ Writer: RELEASED
 Checkpoint: 26f23a8 reviewed; publication correction commit follows (see git log)
 Expected tree: clean tracked state after the reviewed commit; preserve ignored runtime outputs and do not include controlled data
 
+## 2026-12-02 — isolated audit, tests and documentation
+
+Branch `codex/audit-tests-docs-20261202`, checkout `clinical-colon-image-clean-audit-20261202`, based on `7f688bd`. The main checkout contains separate uncommitted 2026-12-01 research work; this branch does not include it. Preserve that work when integrating.
+
+Corrected the default sibling lake path and added a regression test; cleaned existing Ruff findings and updated the README handoff/weekly entry. Manifest still correctly points to this file; no scheduled weekly automation is established. Git object text screening found no matches for the limited credential and identifier patterns used; binary objects and binary caches were not inspected as text and require separate review.
+
+Verification: lake virtualenv `./scripts/verify.sh` passed all 22 synthetic tests; `ruff check scripts tests` passed. Expected dirty files: HANDOVER.md, README.md, exporter, partition and metadata scripts, and three corresponding test files. No commit requested. Next: review and integrate this branch with the separate uncommitted research work, then rerun verification and Ruff on the combined tree.
+
+The registered weekly period 2026-11-29–2026-12-02 remains pending: central writer `codex-bowel-20261202` was active. The existing source event `e1f3ebfe-dc3a-5c05-a0ae-8e5b1457fff9` preserves the 2026-12-01 evidence and was already received centrally; prepare the report and destination readbacks after central ownership is available. No weekly or cloud sync was performed in this pass.
+
+Older checkpoint and working-tree statements below are historical; the current branch state is described above.
+
 ## 1. Current State
 
 ### 2026-09-22 — Split repository initialized

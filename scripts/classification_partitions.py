@@ -14,9 +14,8 @@ import hashlib
 import math
 import os
 import tempfile
+from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Iterable, Mapping
-
 
 ROLES = ("development", "calibration", "test")
 PARTITION_COLUMNS = ("patient_key", "role", "partition_version", "seed")
@@ -98,7 +97,7 @@ def _stable_patient_order(patient_keys: Iterable[str], seed: int) -> list[str]:
     return sorted(
         set(patient_keys),
         key=lambda patient_key: (
-            hashlib.sha256(f"{seed}\0{patient_key}".encode("utf-8")).hexdigest(),
+            hashlib.sha256(f"{seed}\0{patient_key}".encode()).hexdigest(),
             patient_key,
         ),
     )

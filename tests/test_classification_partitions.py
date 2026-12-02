@@ -3,7 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.classification_partitions import assign_patient_partitions, build_partitions
+from scripts.classification_partitions import (
+    assign_patient_partitions,
+    build_partitions,
+)
 
 
 class ClassificationPartitionTests(unittest.TestCase):
