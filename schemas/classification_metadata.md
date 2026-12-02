@@ -67,3 +67,42 @@ python3 scripts/validate_classification_metadata.py \
 The validator is read-only. It checks exact image coverage, patient-key joins,
 duplicate IDs, cross-patient lesion/frame groups, enum and unknown/pending
 states, ROI JSON/bounds, quality reason-code shape, and label provenance.
+
+## Pretreatment pathology linkage and evaluation
+
+Keep the existing metadata schema and frozen partition files. Supply a separate
+controlled CSV with one disposition per candidate image:
+
+```csv
+image_id,patient_key,exam_id,lesion_group_id,procedure_id,frame_at,procedure_at,specimen_id,pathology_at,depth_label,label_revision,link_status,site_id,duplicate_group_id
+```
+
+Use a canonical pseudonymous patient key across sources and approved linkage to
+populate exam, lesion, procedure and specimen keys. Use the time of the first
+intervention that could change the lesion appearance for `procedure_at`, and
+timezone-aware ISO 8601 timestamps for all events. `verified` requires complete
+evidence, a matching pathology or adjudication revision, and a pretreatment
+frame. Use `pending`, `ambiguous`, `post_procedure` or `inadequate` for cases
+awaiting review or unsuitable as reference evidence. Use a verified singleton
+duplicate group key where duplicate review found no peers. Prepare domain
+holdouts by assigning whole patients before training and calibration.
+
+Run `scripts/validate_pathology_linkage.py` with `--candidates`, `--metadata`,
+`--linkage` and `--partitions`. The checker reports candidate dispositions and
+eligible frame count. Clinical reviewers must establish the source linkage,
+timing and specimen adequacy before marking evidence verified.
+
+Run `scripts/evaluate_lesion_predictions.py` with the same four inputs and a
+`--predictions` CSV containing `image_id,score,latency_ms,model_version`. Score
+is the uncalibrated T1b probability. Missing or blank scores can produce a
+lesion-level abstention. Pass the prespecified `--threshold` and
+`--dca-thresholds` and a new controlled JSON path as `--output`. The output
+contains pseudonymous test lesion and frame references. Keep it in the
+controlled runtime. The reported latency is supplied frame inference latency.
+If available, pass `--usual-care` with `lesion_group_id,refer` and the binary
+referral decision recorded before AI for each evaluated test lesion.
+`--holdout-site` or `--holdout-device` checks isolation from development and
+calibration within the supplied eligible cohort and evaluates the selected
+domain. Confirm isolation independently against the model training inventory.
+Interpret DCA clinically only when the eligible test cohort reflects the
+intended population.

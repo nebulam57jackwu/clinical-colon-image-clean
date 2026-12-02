@@ -104,3 +104,12 @@ with `Tis/T1a/T1b` versus unknown/pending labels.
 Consequences: Future controlled sidecars can be checked reproducibly while v0.1 remains unchanged.
 The public repo contains no real metadata rows, labels, images, masks, or pathology data; a valid
 schema and synthetic tests do not constitute clinical annotation or model evidence.
+
+## 2026-12-01 — Pretreatment linkage and offline evaluation
+
+Preserve the candidate export, metadata contract and frozen partition formats.
+Add a controlled image-to-specimen linkage file that records disposition,
+chronology and pathology revision. Offline evaluation requires verified,
+usable linked frames and uses calibration-partition lesion scores only to fit
+the calibrator. A missing lesion score routes to manual review in DCA. Use
+held-out domain options only with a separately verified training inventory.

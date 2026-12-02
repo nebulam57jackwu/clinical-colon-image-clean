@@ -8,6 +8,26 @@ Writer: RELEASED
 Checkpoint: 26f23a8 reviewed; publication correction commit follows (see git log)
 Expected tree: clean tracked state after the reviewed commit; preserve ignored runtime outputs and do not include controlled data
 
+## 2026-12-01 — 實驗紀錄補登
+
+Run v1 保存於 `reports/experiments/20261201-pathology-linkage-evaluation-smoke/`，包含 Markdown、內嵌 HTML、DOCX 與彙總分享稿。
+Project Hub 專案索引及報告路由已讀回，1280px 與 390px 瀏覽器皆可載入。
+來源事件 `e1f3ebfe-dc3a-5c05-a0ae-8e5b1457fff9` 已收件並核對中央 inbox。
+Drive 讀回既定 Experiment Reports 資料夾，連線寫入遭 403，原同步器另遇配額，
+逐筆摘要及累積 HTML 待同步。Notion W49 缺可用工作區連線，待逐筆補登。
+11/26 Google 成果摘要為歷史快照。正式週誌另依期間維護。
+
+## Active refactor — 2026-12-01
+
+Added a controlled pretreatment lesion/specimen linkage validator and a lesion-level
+prediction evaluation CLI. Verified synthetic linkage, calibration, abstention and
+decision curves with the lake virtual environment (27 tests). Expected working tree:
+this handoff, decisions, requirements, schema notes, two scripts and their tests.
+No commit or push was requested. Next action: use an approved clinical linkage CSV
+and verified metadata to run the validator, then supply frozen baseline predictions
+and an independently verified external test inventory. Real model validation and
+reader study remain pending.
+
 ## 1. Current State
 
 ### 2026-09-22 — Split repository initialized
