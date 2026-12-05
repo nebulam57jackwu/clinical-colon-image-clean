@@ -18,13 +18,43 @@ venv/
 *.sqlite
 *.sqlite3
 
-# Python caches and generated tabular/model artifacts.
+# Datasets, raw medical images, archives, and spreadsheets with thumbnails.
+*.dcm
+*.DCM
+*.nii
+*.nii.gz
+*.tif
+*.tiff
+*.bmp
+*.7z
+*.zip
+*.tar
+*.tar.gz
+*.xlsx
+*.xls
+
+# Model weights, feature caches, and tensor dumps. Never commit or upload these.
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.npy
+*.npz
+*.pkl
+*.joblib
+*.h5
+
+# Python caches and generated tabular/visual artifacts.
 __pycache__/
 *.pyc
 *.csv
 *.parquet
 *.jsonl
-*.npz
 *.png
 *.jpg
 *.jpeg
+
+# Explicit allowlist for de-identified statistical/UMAP scatter plots only (no clinical photos/PHI).
+!docs/figures/
+!docs/figures/*.png

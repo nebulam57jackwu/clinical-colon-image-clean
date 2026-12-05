@@ -5,3 +5,16 @@ duckdb>=1.1,<2
 # Offline lesion-level evaluation.
 numpy
 scipy
+
+# Optional unsupervised curation, AE MSE, UMAP clustering, and Excel annotation tooling (scripts/curation/).
+pandas
+opencv-python-headless
+pillow
+scikit-learn
+umap-learn
+matplotlib
+torch
+torchvision
+pydicom
+xlsxwriter
+openpyxl

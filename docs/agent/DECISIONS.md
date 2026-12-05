@@ -113,3 +113,12 @@ chronology and pathology revision. Offline evaluation requires verified,
 usable linked frames and uses calibration-partition lesion scores only to fit
 the calibrator. A missing lesion score routes to manual review in DCA. Use
 held-out domain options only with a separately verified training inventory.
+
+
+## 2026-12-05 — Unsupervised Curation, Hybrid UMAP (eps=0.22), AE MSE & Binary Folder Split
+
+- **Context**: Integrate black-sidebar v7 exam-consensus cropping, ResNet50 + Autoencoder reconstruction MSE scoring, two-stage Hybrid UMAP clustering (`DBSCAN + KMeans`), Joint UMAP cross-cohort domain alignment, binary curation filtering (`Usable/` vs `Unusable/` folder-splitting), and the 2-tab Doctor Annotation workbook generator into the public repository without exposing any patient data, images, per-image CSVs, or weights.
+- **Decisions**:
+  1. Tighten Old-cohort DBSCAN radius from `eps=0.30` to `eps=0.22` (`min_samples=20`) so `NewIsland-A` (814 Perianal Hair/Skin frames) separates cleanly from `Main-1` and trains the binary filter to lift cross-cohort Perianal catch rate from `46.1%` to `91.3%`.
+  2. Harden `.gitignore` to ignore all raw images, DICOMs, `.7z`/archives, `.xlsx` workbooks, `.npy`/`.pth` artifacts, and local CSVs, while narrowly allowing only verified non-PHI statistical plots under `docs/figures/*.png`.
+  3. Keep all `scripts/curation/` modules path-parameterized with lazy optional ML imports (`torch`, `sklearn`, `umap`, `xlsxwriter`) so `./scripts/verify.sh` remains runnable in lightweight Python 3 environments as well as full GPU Conda environments.

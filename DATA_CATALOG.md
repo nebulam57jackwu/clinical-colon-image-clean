@@ -135,3 +135,20 @@ PY
 這頁的數字是一次整理的可核對 snapshot；新 cohort、新日期規則、新 crop box、新 QC threshold 或新 dedup policy 都要新增 `run_id`/decision entry，不能直接改舊數字。若報告中使用「保留 652 個資料夾」，必須寫成「652 個 exam 子資料夾（ESD 584 + T1CRC 68）」並另列 raw patient roots 和有影像 manifest rows。
 
 資料目錄不包含病歷號、姓名或 private lineage；它只描述假名化 lake 和 raw tree 的結構。標註資料、mask 和 train/val/test split 仍由本 repo 的 task records 管理。
+
+
+---
+
+## G. Unsupervised Curation & Cross-Cohort Validation Snapshot (2026-12-05)
+
+> Historical snapshots above remain unmodified per append-only provenance rules. Only de-identified aggregate cohort denominators and pipeline results are recorded here.
+
+| Cohort | Format & Preprocessing | Images | Unique Patients | Hybrid UMAP + AE MSE Outcome |
+| --- | --- | ---: | ---: | --- |
+| Old NTU Training Cohort | PNG (`remove_black_sidebar_v7.py`, 100.0% ok) | 62,452 | 583 | Re-clustered at `DBSCAN eps=0.22, min_samples=20`: `Main-0` 33,270 (med MSE 0.303), `Main-1` 11,765 (med MSE 0.642), `Island-1..6`, isolated `NewIsland-A` (814 Perianal Hair/Skin, med MSE 0.588) & `NewIsland-B` (138 Nodular/Multiple Polyps, med MSE 0.271) |
+| New DICOM Cohort (`05`) | DICOM → PNG (`remove_black_sidebar_v7.py`, 100.0% ok) | 48,332 | 2,578 | Full AE (30 epochs) MSE: mean 0.5492, med 0.4125, p95 1.4159; `Main-0` 29,178 (med 0.304), `Main-1` 15,843 (med 0.626), `Island-1` Cap/ESD 1,998, `Island-2` Perianal 690, `Island-3` Specimen 393, `Island-4` Scope Tag 89 (Mann-Whitney Main vs Islands `p < 1e-300`) |
+
+### Cross-Cohort Alignment & Folder-Splitting Summary
+- **Joint UMAP (`N = 110,784`)**: Main `kNN-20` cross-domain mixing Old->New = `43.9%` (theoretical ideal `43.6%`), New->Old = `44.6%`. Island 2D centroid distances: Scope Tag `0.131`, Perianal `0.197`, Specimen `0.403`, Main-0 `0.460`.
+- **Feature Cosine Overlap (`>= 0.98`)**: `682 / 48,332` (`1.41%`) across 36 patients; `98.59%` (`47,617` images / `2,542` patients) strictly unseen.
+- **Binary Curation Filter (`v2`, patient-disjoint `StratifiedGroupKFold`)**: Old Val (`N=12,486`) `AUROC = 0.9908`, `PR-AUC = 0.9951`, `Macro-F1 = 95.01%`; New Cohort inference (`N=48,332`) splits into `39,493 Usable (81.71%)` vs `8,839 Unusable (18.29%)` via `train_binary_curation_filter.py --link-mode symlink`, achieving `91.3%` Perianal recall (`0.9796` AUROC overall / `0.9797` strict unseen).

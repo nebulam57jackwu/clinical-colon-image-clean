@@ -1,12 +1,12 @@
 # Project Handover Status — clinical-colon-image-clean
 
-Updated: 2026-11-07T22:49:15+08:00
-From: Codex — requested commit and push
-To: Claude Code or Codex
+Updated: 2026-12-05T16:45:00+08:00
+From: Antigravity — feature branch curation/UMAP/MSE integration
+To: Codex or Claude Code
 Mode: solo
 Writer: RELEASED
-Checkpoint: 26f23a8 reviewed; publication correction commit follows (see git log)
-Expected tree: clean tracked state after the reviewed commit; preserve ignored runtime outputs and do not include controlled data
+Checkpoint: feat/curation-umap-mse-pipeline (branched from 42e0f1a)
+Expected tree: clean tracked state after feat/curation-umap-mse-pipeline commit; zero images, weights, or PHI CSV/xlsx tracked
 
 ## 2026-12-01 — 實驗紀錄補登
 
@@ -27,6 +27,14 @@ No commit or push was requested. Next action: use an approved clinical linkage C
 and verified metadata to run the validator, then supply frozen baseline predictions
 and an independently verified external test inventory. Real model validation and
 reader study remain pending.
+
+## Active feature integration — 2026-12-05 (`feat/curation-umap-mse-pipeline`)
+
+Integrated the unsupervised endoscopy curation pipeline into `scripts/curation/` with synthetic
+unit tests (`tests/test_curation_pipeline.py`), hardened `.gitignore` privacy filters,
+de-identified methodology documentation (`docs/09-unsupervised-curation-and-mse.md`), and
+6 verified non-PHI UMAP/MSE/cross-dataset figures (`docs/figures/*.png`). All checks passed
+under both system `python3` and Conda `lejepa-ssl` Python.
 
 ## 1. Current State
 
@@ -113,6 +121,12 @@ the safety behavior with local synthetic data only.
 
 ## 4. Verification Evidence
 
+2026-12-05 `feat/curation-umap-mse-pipeline` integration:
+
+- `./scripts/verify.sh` (system `python3`): 36 tests ran, 31 passed, 5 optional skipped (`xlsxwriter`, `sklearn`, `torch`, `duckdb`, `scipy`); `py_compile` across all `scripts/` & `scripts/curation/` + `git diff --check` PASS.
+- `PYTHON=/home/leo/miniconda3/envs/lejepa-ssl/bin/python ./scripts/verify.sh`: 36 tests ran, 35 passed, 1 optional skipped (`duckdb`); `py_compile` + `git diff --check` PASS.
+- Privacy audit (`git status --short --ignored`, `git ls-files`): confirmed zero `.dcm`, `.png`/`.jpg` clinical datasets, `.pth`/`.npy` model weights, `.xlsx` thumbnails, or raw hospital `.csv` manifests are tracked. Only 6 non-PHI statistical plots exist under `docs/figures/*.png`.
+
 2026-11-07 requested review and publication:
 
 - Reviewed the complete unpublished commit `26f23a8`, staged/unstaged diffs, untracked inventory, and ignored clinical/runtime outputs; no secrets or clinical data are included in publication content.
@@ -183,7 +197,7 @@ the safety behavior with local synthetic data only.
 - The source directory was moved from the parent repository. The parent repository must record the deletion and pointer update separately.
 - `outputs/` and clinical artifacts are ignored; recover source from this Git repository after the initial commit.
 
-- Branch: `main`
+- Branch: `feat/curation-umap-mse-pipeline` (branched from `main` at `42e0f1a`)
 - Starting checkpoint: `26f23a8`
 - Staged changes: none after commit
 - Unstaged changes: none after commit
