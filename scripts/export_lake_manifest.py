@@ -8,7 +8,7 @@ import os
 import tempfile
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LAKE_ROOT = Path(
     os.environ.get("CLINICAL_IMAGE_LAKE_ROOT", str(REPO_ROOT.parent / "clinical-image-lake"))
 ).expanduser().resolve()

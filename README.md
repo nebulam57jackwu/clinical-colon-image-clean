@@ -58,6 +58,8 @@ PYTHON=.venv/bin/python make verify
 
 協作規則、PR 前檢查、資料隱私邊界與 handoff 流程見 [`CONTRIBUTING.md`](CONTRIBUTING.md)。公開 repo 只放程式、契約與說明；臨床影像、lake、mask、DuckDB、模型權重、generated manifests 和 `outputs/` 不得上傳。
 
+多代理交接位置由 [manifest](.dual-agent-kit.json) 指向 [HANDOVER.md](HANDOVER.md)；開始實質修改前確認 writer 已釋放、檢查 Git 狀態並執行 `./scripts/verify.sh`。研究週誌依中央 `research-weekly-progress` 登記與單一 writer 流程按需更新；本專案沒有自動週報排程。
+
 影像分類研究的唯一入口是 [`docs/08-image-classification-experiments.md`](docs/08-image-classification-experiments.md)，其中固定 endpoint、patient/lesion split、ROI/context、class imbalance、lesion-level aggregation、WLI/NBI/IEE 配對與外部設備驗證的順序。
 
 ## 已能執行與尚待開發
