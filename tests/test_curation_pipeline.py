@@ -8,9 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import cv2
-import numpy as np
-import pandas as pd
+try:
+    import cv2
+    import numpy as np
+    import pandas as pd
+except ImportError as exc:  # optional curation packages, see requirements.txt
+    raise unittest.SkipTest(f"curation tests need {exc.name}") from exc
 
 from scripts.curation.autoencoder_mse_scoring import (
     standardize_features,
@@ -25,6 +28,7 @@ from scripts.curation.joint_umap_alignment import (
 from scripts.curation.remove_black_sidebar import clean_single_image, write_image
 from scripts.curation.remove_black_sidebar_v7 import run_v7_pipeline
 from scripts.curation.train_binary_curation_filter import (
+    check_old_cluster_names,
     export_curation_split,
     make_new_ref_usable_label,
     make_old_usable_label,
@@ -32,7 +36,10 @@ from scripts.curation.train_binary_curation_filter import (
 )
 from scripts.curation.umap_hybrid_clustering import (
     assign_hybrid_labels,
+    align_mse,
     compute_cluster_summary,
+    compute_or_load_umap,
+    rename_clusters,
     run_hybrid_clustering,
     sweep_dbscan_eps,
 )
@@ -91,7 +98,7 @@ class TestSidebarRemoval(unittest.TestCase):
 
             audit_csv = Path(tmp) / "audit.csv"
             df_audit = run_v7_pipeline(
-                Path(tmp) / "src", dst_dir, workers=1, delete_src=False, audit_csv=audit_csv
+                Path(tmp) / "src", dst_dir, workers=1, audit_csv=audit_csv
             )
             self.assertEqual(len(df_audit), 3)
             self.assertEqual(int(df_audit["ok"].sum()), 3)
@@ -100,7 +107,44 @@ class TestSidebarRemoval(unittest.TestCase):
             self.assertGreater(int(row_dark["crop_w"]), 200)
 
 
+    def test_v7_never_writes_over_source_images(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "src"
+            write_image(_make_synthetic_endoscopy_frame(), src / "e" / "01.png")
+            before = (src / "e" / "01.png").read_bytes()
+            for dst in (src, src / "out", Path(tmp)):
+                with self.assertRaises(ValueError):
+                    run_v7_pipeline(src, dst, workers=1)
+            (src / "e" / "01.dcm").write_bytes(b"x")  # would also be written as 01.png
+            with self.assertRaises(ValueError):
+                run_v7_pipeline(src, Path(tmp) / "dst", workers=1)
+            self.assertEqual((src / "e" / "01.png").read_bytes(), before)
+
+
 class TestPureNumpyCurationPipeline(unittest.TestCase):
+    def test_reviewed_names_and_mse_alignment(self) -> None:
+        names = np.array(["Main-0", "Main-1", "Island-1", "Island-7"], dtype=object)
+        got = rename_clusters(names, ["Island-7=NewIsland-A", "Main-0=Main-1", "Main-1=Main-0"])
+        self.assertEqual(got.tolist(), ["Main-1", "Main-0", "Island-1", "NewIsland-A"])
+        for bad in (["Island-9=X"], ["Island-7=Island-1"], ["Island-7"]):
+            with self.assertRaises(ValueError):
+                rename_clusters(names, bad)
+
+        with self.assertRaises(ValueError):
+            check_old_cluster_names(pd.DataFrame({"cluster_name": ["Main-0", "Island-7", "Island-8"]}))
+        check_old_cluster_names(pd.DataFrame({"cluster_name": ["Main-0", "NewIsland-A", "NewIsland-B"]}))
+
+        table = pd.DataFrame({"path": ["b", "a"], "mse": [2.0, 1.0]})
+        self.assertEqual(align_mse(pd.Series(["a", "b"]), table).tolist(), [1.0, 2.0])
+        with self.assertRaises(ValueError):
+            align_mse(pd.Series(["a", "c"]), table)
+
+    def test_umap_cache_of_other_data_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            np.save(Path(tmp) / "umap_2d_cache.npy", np.zeros((3, 2)))
+            with self.assertRaises(ValueError):
+                compute_or_load_umap(np.zeros((4, 8)), cache_dir=tmp)
+
     def test_standardize_and_mse_summary(self) -> None:
         rng = np.random.default_rng(7)
         feats = rng.normal(loc=3.0, scale=2.0, size=(32, 16)).astype(np.float32)
@@ -179,6 +223,12 @@ class TestPureNumpyCurationPipeline(unittest.TestCase):
             self.assertTrue((split_dir / "usable_manifest.txt").exists())
             parsed = json.loads((split_dir / "split_summary.json").read_text(encoding="utf-8"))
             self.assertEqual(parsed["total"], 4)
+            self.assertEqual(
+                sorted(p.name for p in (split_dir / "Usable").iterdir()), ["000000.png", "000002.png"]
+            )
+            with self.assertRaises(FileExistsError):
+                export_curation_split(df_pred, split_dir, link_mode="symlink")
+            self.assertEqual(len(list((split_dir / "Usable").iterdir())), 2)
 
     def test_diverse_sampling_and_cluster_summary(self) -> None:
         df = pd.DataFrame(
@@ -280,6 +330,10 @@ class TestDoctorAnnotationWorkbook(unittest.TestCase):
                 str(v) for row in wb["1_Main_MSE切點評分"].iter_rows(values_only=True) for v in row if v is not None
             )
             self.assertNotIn("RAW_PID_1", ws1_text)
+            self.assertNotIn("sample.png", ws1_text)
+            key = pd.read_csv(Path(tmp) / "test_sheet.key.csv")
+            self.assertEqual(sorted(key["raw_patient_id"]), [f"RAW_PID_{i}" for i in range(1, 7)])
+            self.assertTrue(key["sample_id"].is_unique)
 
 
 if __name__ == "__main__":

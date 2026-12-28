@@ -163,6 +163,8 @@ def main() -> int:
     df_new = pd.read_csv(args.new_csv)
     X_old = np.load(args.old_feats)
     X_new = np.load(args.new_feats)
+    if len(df_old) != len(X_old) or len(df_new) != len(X_new):
+        raise ValueError("Each CSV must have one row per feature vector, in the same order")
 
     max_sims, is_dup = compute_cross_dataset_cosine_overlap(
         X_old, X_new, threshold=args.cos_threshold
@@ -172,6 +174,8 @@ def main() -> int:
     X_all = np.vstack([X_old, X_new]).astype(np.float32)
     umap_cache = out_dir / "joint_umap.npy"
     emb = np.load(umap_cache) if umap_cache.exists() else fit_joint_umap(X_all)
+    if len(emb) != len(X_all):
+        raise ValueError("joint_umap.npy belongs to other data; use a new output folder")
     if not umap_cache.exists():
         np.save(umap_cache, emb)
 

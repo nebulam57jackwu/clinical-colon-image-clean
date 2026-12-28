@@ -122,3 +122,10 @@ held-out domain options only with a separately verified training inventory.
   1. Tighten Old-cohort DBSCAN radius from `eps=0.30` to `eps=0.22` (`min_samples=20`) so `NewIsland-A` (814 Perianal Hair/Skin frames) separates cleanly from `Main-1` and trains the binary filter to lift cross-cohort Perianal catch rate from `46.1%` to `91.3%`.
   2. Harden `.gitignore` to ignore all raw images, DICOMs, `.7z`/archives, `.xlsx` workbooks, `.npy`/`.pth` artifacts, and local CSVs, while narrowly allowing only verified non-PHI statistical plots under `docs/figures/*.png`.
   3. Keep all `scripts/curation/` modules path-parameterized with lazy optional ML imports (`torch`, `sklearn`, `umap`, `xlsxwriter`) so `./scripts/verify.sh` remains runnable in lightweight Python 3 environments as well as full GPU Conda environments.
+
+## 2026-12-28 — Curation pipeline safety before merging
+
+- Cropping never deletes or overwrites source images: `--delete-src` and `--in-place` were removed, and source and output folders must be separate.
+- Split export stops when the output already holds files. Exported names are row numbers; workbook patient codes are random, with a local `.key.csv`.
+- Reviewed cluster names are given explicitly with `--rename`; the filter stops if they are missing.
+- Published numbers are unchanged. The docs now state that filter metrics measure agreement with rule labels.

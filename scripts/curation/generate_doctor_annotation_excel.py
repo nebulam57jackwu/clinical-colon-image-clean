@@ -11,7 +11,6 @@ local/gitignored (never committed to git).
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
 import tempfile
 from pathlib import Path
@@ -45,8 +44,11 @@ DEFAULT_ISLAND_CONFIGS = [
 ]
 
 
-def _anonymize_patient(raw_id: str) -> str:
-    return "P_" + hashlib.sha256(str(raw_id).encode("utf-8")).hexdigest()[:10]
+def _patient_codes(raw_ids: pd.Series) -> pd.Series:
+    """Give each patient a random code; a hash of the ID could be reversed by guessing."""
+    unique = raw_ids.unique()
+    codes = np.random.default_rng().permutation(len(unique)) + 1
+    return raw_ids.map({raw: f"P_{code:05d}" for raw, code in zip(unique, codes)})
 
 
 def sample_diverse_by_mse(
@@ -124,8 +126,12 @@ def build_annotation_workbook(
     df = df.copy()
     if patient_col not in df.columns:
         df[patient_col] = [f"case_{i:06d}" for i in range(len(df))]
-    elif anonymize_ids:
-        df[patient_col] = df[patient_col].astype(str).apply(_anonymize_patient)
+    df["_raw_patient"] = df[patient_col]
+    if anonymize_ids:
+        df[patient_col] = _patient_codes(df[patient_col].astype(str))
+    left_out = set(df["cluster_name"]) - {"Main-0", "Main-1"} - {c[0] for c in DEFAULT_ISLAND_CONFIGS}
+    if left_out:
+        print(f"[Workbook] Clusters not sampled: {', '.join(sorted(left_out))}")
 
     m_all = df[df["cluster_name"].isin(["Main-0", "Main-1"])]
     total_main_pop = max(len(m_all), 1)
@@ -158,7 +164,8 @@ def build_annotation_workbook(
                         "tier": tier_str,
                         "mse": float(row["mse"]),
                         "patient_id": str(row[patient_col]),
-                        "filename": Path(str(row["path"])).name,
+                        "raw_patient_id": str(row["_raw_patient"]),
+                        "filename": "" if anonymize_ids else Path(str(row["path"])).name,
                         "path": str(row["path"]),
                     }
                 )
@@ -199,7 +206,8 @@ def build_annotation_workbook(
                     "quantile_tier": q_lbl,
                     "mse": float(row["mse"]),
                     "patient_id": str(row[patient_col]),
-                    "filename": Path(str(row["path"])).name,
+                    "raw_patient_id": str(row["_raw_patient"]),
+                    "filename": "" if anonymize_ids else Path(str(row["path"])).name,
                     "path": str(row["path"]),
                 }
             )
@@ -270,7 +278,7 @@ def build_annotation_workbook(
             ws1.write(r_xl, 5, "", fmt_input)
             ws1.write(r_xl, 6, "", fmt_input)
             ws1.write(r_xl, 7, "", fmt_input_left)
-            ws1.write(r_xl, 8, f"{row['patient_id']}\n{row['filename']}", fmt_cell_left)
+            ws1.write(r_xl, 8, f"{row['patient_id']}\n{row['filename']}".strip(), fmt_cell_left)
 
         if not main_sample_df.empty:
             ws1.data_validation(t1_data_start, 5, t1_data_start + len(main_sample_df) - 1, 5, {"validate": "list", "source": ["保留 (可用)", "剔除 (不可用)"]})
@@ -319,9 +327,15 @@ def build_annotation_workbook(
             ws2.insert_image(r_xl, 4, str(thumb), {"x_offset": 8, "y_offset": 4, "x_scale": 1.0, "y_scale": 1.0, "object_position": 1})
             ws2.write(r_xl, 5, "", fmt_input)
             ws2.write(r_xl, 6, "", fmt_input_left)
-            ws2.write(r_xl, 7, f"{row['patient_id']}\n{row['filename']}", fmt_cell_left)
+            ws2.write(r_xl, 7, f"{row['patient_id']}\n{row['filename']}".strip(), fmt_cell_left)
 
         wb.close()
+
+    # The workbook shows codes only; this local file links each sample back to its image.
+    key_cols = ["sample_id", "patient_id", "raw_patient_id", "path"]
+    pd.DataFrame(main_samples + island_samples, columns=key_cols).to_csv(
+        out_path.with_suffix(".key.csv"), index=False
+    )
     return out_path
 
 
@@ -329,7 +343,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate Doctor Annotation Excel Workbook")
     parser.add_argument("--input-csv", required=True, help="Local clustered + MSE CSV path")
     parser.add_argument("--output-xlsx", default="./outputs/NTU_Endoscopy_Doctor_Annotation.xlsx")
-    parser.add_argument("--no-anonymize", action="store_true", help="Disable SHA256 anonymization of patient IDs")
+    parser.add_argument("--no-anonymize", action="store_true", help="Show real patient IDs and file names")
     return parser.parse_args()
 
 

@@ -7,6 +7,15 @@
 
 ---
 
+> [!NOTE]
+> **結果的解讀限制**（2026-12-28 補充，數字未更動）
+> - 二元過濾器學的是「分群 + MSE 切點」產生的規則標籤，尚無醫師判讀作為標準答案。第 5 節的 AUROC、準確率與攔截率代表與該規則的一致程度，不是臨床正確率。
+> - Old 驗證集同時用來挑選訓練輪次與判定閾值，所以該組數值偏樂觀。
+> - `NewIsland-A`、`NewIsland-B` 與 `Main-0`／`Main-1` 是人工看圖後的命名。分群程式只輸出 `Island-N`，新資料須先看圖，再以 `--rename` 指定名稱。
+> - 去黑邊程式只寫入獨立的輸出資料夾，不刪除也不覆寫原始影像。
+
+---
+
 ## 1. 整體清理與資料夾劃分架構（End-to-End Curation Workflow）
 
 1. **v6/v7 雙階段病歷共識去黑邊（Black Sidebar Removal）**：[`scripts/curation/remove_black_sidebar.py`](../scripts/curation/remove_black_sidebar.py) 與 [`scripts/curation/remove_black_sidebar_v7.py`](../scripts/curation/remove_black_sidebar_v7.py)
@@ -20,9 +29,9 @@
 4. **跨資料集 Joint UMAP 對齊與重複率驗證**：[`scripts/curation/joint_umap_alignment.py`](../scripts/curation/joint_umap_alignment.py)
    - 於完全無監督條件下合併 Old 62k + New 48k（總計 `110,784` 張）投影單一 Joint UMAP，量化 `kNN-20` 跨域混合率、同類孤島質心距離及 Cosine 相似度 (`>= 0.98`) 重複稽核。
 5. **二元分類過濾器與 `Usable/` / `Unusable/` 資料夾劃分**：[`scripts/curation/train_binary_curation_filter.py`](../scripts/curation/train_binary_curation_filter.py)
-   - 以 patient-disjoint `StratifiedGroupKFold` 訓練 `BinaryMLP (2048 -> 512 -> 128 -> 1)`，推論後以 `export_curation_split` 建立去識別化 `Usable/` 與 `Unusable/` 符號連結（symlink / hardlink / copy）與清單（`usable_manifest.txt`、`unusable_manifest.txt`）。
+   - 以 patient-disjoint `StratifiedGroupKFold` 訓練 `BinaryMLP (2048 -> 512 -> 128 -> 1)`，推論後以 `export_curation_split` 建立 `Usable/` 與 `Unusable/` 符號連結（symlink / hardlink / copy）與清單（`usable_manifest.txt`、`unusable_manifest.txt`）。檔名只用流水號；symlink 仍會顯示原始路徑，需離開本機時請用 `copy`。輸出資料夾已有檔案時會停止，不會清除。
 6. **醫師雙頁籤校準試算表產生器**：[`scripts/curation/generate_doctor_annotation_excel.py`](../scripts/curation/generate_doctor_annotation_excel.py)
-   - 依 MSE 區段與多元病患抽樣原則產生「Tab 1: Main MSE 切點評分 (9 欄)」與「Tab 2: Islands Tag 命名與排除確認 (8 欄)」之本機審閱檔（含 `tempfile.TemporaryDirectory` 安全封裝）。
+   - 依 MSE 區段與多元病患抽樣原則產生「Tab 1: Main MSE 切點評分 (9 欄)」與「Tab 2: Islands Tag 命名與排除確認 (8 欄)」之本機審閱檔（含 `tempfile.TemporaryDirectory` 安全封裝）。試算表只顯示隨機病患代碼，與影像的對照存於同名 `.key.csv`，僅留本機。
 
 ---
 
@@ -82,7 +91,7 @@
 ## 4. 聯合特徵空間對齊檢驗與跨集重複率（Joint UMAP Alignment）
 
 合併 Old 62,452 + New 48,332 共 **110,784 張** 投影於同一共享 Joint UMAP：
-- **kNN-20 跨域混合率**：於 Main 區域中，Old → New 鄰居混合率為 **43.9%**（隨機完全重合之理論上限為 **43.6%**），New → Old 混合率為 **44.6%**，證實兩資料集於 ImageNet ResNet50 空間不存在批次偏移（Batch Effect）。
+- **kNN-20 跨域混合率**：於 Main 區域中，Old → New 鄰居混合率為 **43.9%**（以全體張數比例計算的隨機混合期望值為 **43.6%**），New → Old 混合率為 **44.6%**，顯示兩資料集在 ResNet50 空間大幅重疊，但不能排除批次偏移（Batch Effect）：New → Old 的同法期望值為 56.4%，實測較低；UMAP 二維投影也不適合單獨作為檢定依據。
 - **對應孤島 2D 質心距離**：
   - 體外機身標籤（`Island-4` vs `Island-4`）：`0.131`
   - **肛周毛髮／皮膚**（`NewIsland-A` vs `Island-2`）：**`0.197`**
@@ -90,7 +99,7 @@
   - 標準白光黏膜（`Main-0` vs `Main-0`）：`0.460`
   - 透明帽/ESD（`Island-1` vs `Island-1`）：`1.292`
   - 近距/混合黏膜（`Main-1` vs `Main-1`）：`1.804`
-- **跨資料集重複影像稽核（Cosine Similarity >= 0.98）**：僅偵測到 `682 / 48,332 (1.41%)` 跨越 36 位去識別病患重疊；其餘 **98.59% (47,617 張 / 2,542 位病患)** 為完全獨立未見樣本。
+- **跨資料集重複影像稽核（Cosine Similarity >= 0.98）**：僅偵測到 `682 / 48,332 (1.41%)` 跨越 36 位去識別病患重疊；其餘 **98.59% (47,617 張 / 2,542 位病患)** 未達此相似度門檻，視為未見樣本；相似度稽核無法取代以病患識別碼比對。
 
 ![Joint UMAP Domain Overlay](figures/fig1_joint_umap_domain_overlay.png)
 
@@ -105,6 +114,6 @@
 - **New DICOM 48k 零微調跨集推論與劃分結果 (`N = 48,332`)**：
   - 劃分產出：**`Usable = 39,493 張 (81.71%)`** vs **`Unusable = 8,839 張 (18.29%)`**（被判為 `Unusable` 者有 `86.99%` 正好落於原 New UMAP 孤島/雜訊 `3,080` 或主大陸高 MSE 區段 `4,609`）。
   - 肛周毛／皮膚 (`Island-2`) 攔截率由未分拆前 `46.1%` 躍升至 **`91.3% (630/690)`**；離體標本 (`Island-3`) **`100.0%`**、體外標籤 (`Island-4`) **`100.0%`**、透明帽/ESD (`Island-1`) **`94.2%`**；正常低誤差 `Main-0 (<= 1.2)` 保留率 **`98.6%`**。
-  - 相對於 New UMAP+MSE 獨立參考標準，跨集 `AUROC = 0.9796`（嚴格排除重複病患 `47,617` 張亦為 `0.9797`，肛周毛攔截 `91.39%`）。
+  - 相對於 New UMAP+MSE 規則標籤（與訓練標籤同一套方法，並非獨立標準），跨集 `AUROC = 0.9796`（嚴格排除重複病患 `47,617` 張亦為 `0.9797`，肛周毛攔截 `91.39%`）。
 
 ![Cross-Dataset Binary Curation Summary](figures/fig4_report_ready_cross_dataset_summary.png)

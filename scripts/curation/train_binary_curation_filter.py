@@ -14,7 +14,6 @@ folder-splitting (`Usable/` vs `Unusable/`) via symlinks, hardlinks, copies, or 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import shutil
@@ -24,6 +23,31 @@ from typing import Any, Optional
 
 import numpy as np
 import pandas as pd
+
+
+OLD_CLUSTER_NAMES = {
+    "Main-0", "Main-1", "Noise (-1)", "NewIsland-A", "NewIsland-B",
+    *(f"Island-{i}" for i in range(1, 7)),
+}
+
+
+def check_old_cluster_names(df: pd.DataFrame) -> None:
+    """Stop if the clusters were not given the reviewed names these rules are written for."""
+    found = set(df["cluster_name"])
+    problems = sorted(found - OLD_CLUSTER_NAMES) + sorted({"NewIsland-A", "NewIsland-B"} - found)
+    if problems:
+        raise ValueError(
+            "Name the reviewed clusters first (umap_hybrid_clustering.py --rename OLD=NEW); "
+            f"unexpected or missing: {', '.join(problems)}"
+        )
+
+
+def check_split_dir(out_dir: str | Path) -> None:
+    """Never replace an earlier split: its folders may hold copies or reviewed files."""
+    for name in ("Usable", "Unusable"):
+        folder = Path(out_dir) / name
+        if folder.exists() and any(folder.iterdir()):
+            raise FileExistsError(f"{folder} already has files; choose a new --split-dir")
 
 
 def make_old_usable_label(
@@ -211,7 +235,8 @@ def export_curation_split(
         out_dir: Output root directory where ``Usable/`` and ``Unusable/`` are created.
         link_mode: One of ``symlink``, ``hardlink``, ``copy``, or ``manifest_only``.
         pred_col: Binary prediction column name (1 = Usable, 0 = Unusable).
-        anonymize_link_names: Hash parent identifiers instead of writing raw folder names.
+        anonymize_link_names: Use the row number only, with no file or folder name. A symlink
+            still shows its target path, so use ``copy`` for anything that leaves this machine.
     """
     valid_modes = {"symlink", "hardlink", "copy", "manifest_only"}
     if link_mode not in valid_modes:
@@ -220,11 +245,11 @@ def export_curation_split(
     out_path = Path(out_dir)
     usable_dir = out_path / "Usable"
     unusable_dir = out_path / "Unusable"
+    if link_mode != "manifest_only":
+        check_split_dir(out_path)
     out_path.mkdir(parents=True, exist_ok=True)
     if link_mode != "manifest_only":
         for folder in (usable_dir, unusable_dir):
-            if folder.exists():
-                shutil.rmtree(folder)
             folder.mkdir(parents=True, exist_ok=True)
 
     usable_entries: list[str] = []
@@ -236,8 +261,7 @@ def export_curation_split(
         target_dir = usable_dir if is_usable else unusable_dir
 
         if anonymize_link_names:
-            digest = hashlib.sha256(str(src.parent).encode("utf-8")).hexdigest()[:8]
-            link_name = f"{idx:06d}_{digest}{src.suffix}"
+            link_name = f"{idx:06d}{src.suffix}"
         else:
             link_name = f"{idx:06d}_{src.name}"
 
@@ -293,7 +317,10 @@ def main() -> int:
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    if args.link_mode != "manifest_only":
+        check_split_dir(args.split_dir)
     df_old = pd.read_csv(args.old_csv)
+    check_old_cluster_names(df_old)
     X_old = np.load(args.old_feats)
     df_new = pd.read_csv(args.new_csv)
     X_new = np.load(args.new_feats)
@@ -306,6 +333,7 @@ def main() -> int:
         else np.array([Path(p).parts[-3] if len(Path(p).parts) >= 3 else p for p in df_old["path"]])
     )
 
+    print(f"[Groups] {len(np.unique(groups)):,} patient groups; check this against the known patient count")
     sgkf = StratifiedGroupKFold(n_splits=5)
     tr_idx, va_idx = next(sgkf.split(X_old, subgroups, groups))
     feat_mean = X_old[tr_idx].mean(axis=0, keepdims=True)
@@ -328,6 +356,9 @@ def main() -> int:
 
     val_pred = (val_probs >= best_thr).astype(int)
     val_metrics = {
+        "note": "Agreement with cluster+MSE pseudo-labels, not physician review. The epoch"
+        + ("" if args.threshold is not None else " and threshold")
+        + " were chosen on this same fold, so these values are optimistic.",
         "val_n": int(len(va_idx)),
         "auroc": float(val_auc),
         "pr_auc": float(average_precision_score(y_usable[va_idx], val_probs)),

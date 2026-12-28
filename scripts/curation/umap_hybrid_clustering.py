@@ -177,12 +177,44 @@ def compute_main_vs_islands_mannwhitney(df: pd.DataFrame) -> dict[str, float]:
     }
 
 
+def rename_clusters(names: np.ndarray, renames: list[str]) -> np.ndarray:
+    """Apply reviewed OLD=NEW cluster names, e.g. Island-7=NewIsland-A.
+
+    Island numbers follow cluster size and Main-0/Main-1 come from K-Means, so a new run
+    must be looked at before its names are used by the curation rules.
+    """
+    pairs = [r.split("=", 1) for r in renames]
+    if any(len(p) != 2 or not p[0] or not p[1] for p in pairs):
+        raise ValueError("--rename needs OLD=NEW")
+    mapping = dict(pairs)
+    present = set(names)
+    missing = set(mapping) - present
+    if missing:
+        raise ValueError(f"No such cluster: {', '.join(sorted(missing))}")
+    if len({mapping.get(n, n) for n in present}) != len(present):
+        raise ValueError("--rename would merge two clusters")
+    return np.array([mapping.get(n, n) for n in names], dtype=object)
+
+
+def align_mse(paths: pd.Series, mse_df: pd.DataFrame) -> np.ndarray:
+    """Match MSE values to images by path, never by row order."""
+    if mse_df["path"].duplicated().any():
+        raise ValueError("MSE table lists an image more than once")
+    mse = paths.map(mse_df.set_index("path")["mse"])
+    if mse.isna().any():
+        raise ValueError(f"MSE is missing for {int(mse.isna().sum())} image(s)")
+    return mse.to_numpy()
+
+
 def compute_or_load_umap(features: np.ndarray, cache_dir: Optional[str | Path] = None) -> np.ndarray:
     """Compute or load cached cosine UMAP 2D coordinates."""
     if cache_dir is not None:
         cache_file = Path(cache_dir) / "umap_2d_cache.npy"
         if cache_file.exists():
-            return np.load(cache_file)
+            cached = np.load(cache_file)
+            if len(cached) != len(features):
+                raise ValueError(f"{cache_file.name} has {len(cached)} rows, features have {len(features)}; use a new cache folder")
+            return cached
     import umap
 
     reducer = umap.UMAP(n_neighbors=15, min_dist=0.1, metric="cosine", random_state=42)
@@ -227,11 +259,13 @@ def plot_cluster_map(df: pd.DataFrame, output_path: str | Path) -> None:
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Two-stage Hybrid UMAP Clustering")
     parser.add_argument("--cache-dir", required=True, help="Directory with features_cache.npy & paths_cache.json")
-    parser.add_argument("--mse-csv", default=None, help="Optional CSV with mse column matching cached order")
+    parser.add_argument("--mse-csv", default=None, help="Optional CSV with path and mse columns")
     parser.add_argument("--output-dir", default="./outputs/clustering")
     parser.add_argument("--eps", type=float, default=0.22)
     parser.add_argument("--min-samples", type=int, default=20)
     parser.add_argument("--n-main-clusters", type=int, default=2)
+    parser.add_argument("--rename", action="append", default=[], metavar="OLD=NEW",
+                        help="Reviewed cluster name, repeatable, e.g. Island-7=NewIsland-A")
     parser.add_argument("--sweep-eps", action="store_true", help="Also write eps sensitivity sweep table")
     return parser.parse_args()
 
@@ -256,6 +290,7 @@ def main() -> int:
         min_samples=args.min_samples,
         n_main_clusters=args.n_main_clusters,
     )
+    final_names = rename_clusters(final_names, args.rename)
     df = pd.DataFrame(
         {
             "path": paths,
@@ -266,10 +301,8 @@ def main() -> int:
             "cluster_name": final_names,
         }
     )
-    if args.mse_csv and Path(args.mse_csv).exists():
-        mse_df = pd.read_csv(args.mse_csv)
-        if "mse" in mse_df.columns and len(mse_df) == len(df):
-            df["mse"] = mse_df["mse"].to_numpy()
+    if args.mse_csv:
+        df["mse"] = align_mse(df["path"], pd.read_csv(args.mse_csv))
 
     summary_df = compute_cluster_summary(df)
     summary_df.to_csv(out_dir / "cluster_summary_deidentified.csv", index=False)

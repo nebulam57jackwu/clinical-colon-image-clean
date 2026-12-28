@@ -58,6 +58,8 @@ PYTHON=.venv/bin/python make verify
 
 協作規則、PR 前檢查、資料隱私邊界與 handoff 流程見 [`CONTRIBUTING.md`](CONTRIBUTING.md)。公開 repo 只放程式、契約與說明；臨床影像、lake、mask、DuckDB、模型權重、generated manifests 和 `outputs/` 不得上傳。
 
+多代理交接位置由 [manifest](.dual-agent-kit.json) 指向 [HANDOVER.md](HANDOVER.md)；開始實質修改前確認 writer 已釋放、檢查 Git 狀態並執行 `./scripts/verify.sh`。研究週誌依中央 `research-weekly-progress` 登記與單一 writer 流程按需更新；本專案沒有自動週報排程。
+
 影像分類研究的唯一入口是 [`docs/08-image-classification-experiments.md`](docs/08-image-classification-experiments.md)，其中固定 endpoint、patient/lesion split、ROI/context、class imbalance、lesion-level aggregation、WLI/NBI/IEE 配對與外部設備驗證的順序。
 
 ## 已能執行與尚待開發
@@ -69,8 +71,8 @@ PYTHON=.venv/bin/python make verify
 | Classification metadata sidecar contract | **已實作契約與唯讀 validator**：[`schemas/classification_metadata.md`](schemas/classification_metadata.md)、[`templates/classification_metadata.csv.example`](templates/classification_metadata.csv.example)、`scripts/validate_classification_metadata.py`；尚未產生真實 sidecar |
 | Walsh–Hadamard / KS 模糊分數 | **lake repo 已有**：`../clinical-image-lake/scripts/blur_detection/detect_blur.py`；門檻仍須針對本任務校準 |
 | 患者抽樣與完整性驗證 | **待開發**：patient-level split safety utility 已有；完整抽樣、影像解碼與雜湊驗證仍按手冊實作 |
-| Encoder、向量索引、檢索排序與閾值校準 | **已實作（無監督特徵對齊流程）**：`scripts/curation/autoencoder_mse_scoring.py`、`scripts/curation/umap_hybrid_clustering.py` 與 `scripts/curation/joint_umap_alignment.py`（ResNet50 2048-D 特徵、Joint UMAP 對齊與 Cosine 重複稽核）；下游檢索排序仍在開發中 |
-| 污物、曝光、反光指標與綜合品質決策 | **已實作（無監督 AE MSE + 雙階段分群 + 二元過濾與資料夾劃分）**：`scripts/curation/remove_black_sidebar*.py`（v6/v7 去黑邊）、`scripts/curation/train_binary_curation_filter.py`（`Usable/` vs `Unusable/` 劃分）、`scripts/curation/generate_doctor_annotation_excel.py`；詳見 [`docs/09-unsupervised-curation-and-mse.md`](docs/09-unsupervised-curation-and-mse.md) |
+| Encoder、向量索引、檢索排序與閾值校準 | **部分實作（無監督特徵對齊流程）**：`scripts/curation/autoencoder_mse_scoring.py`、`scripts/curation/umap_hybrid_clustering.py` 與 `scripts/curation/joint_umap_alignment.py`（ResNet50 2048-D 特徵、Joint UMAP 對齊與 Cosine 重複稽核）；下游檢索排序仍在開發中 |
+| 污物、曝光、反光指標與綜合品質決策 | **已有程式，待醫師標註驗證（無監督 AE MSE + 雙階段分群 + 二元過濾與資料夾劃分）**：`scripts/curation/remove_black_sidebar*.py`（v6/v7 去黑邊）、`scripts/curation/train_binary_curation_filter.py`（`Usable/` vs `Unusable/` 劃分）、`scripts/curation/generate_doctor_annotation_excel.py`；詳見 [`docs/09-unsupervised-curation-and-mse.md`](docs/09-unsupervised-curation-and-mse.md) |
 | SAM adapter、標註工具匯入匯出、專家定稿閘門 | **待開發** |
 | 訓練集版本化匯出與全流程自動驗收 | **待開發** |
 

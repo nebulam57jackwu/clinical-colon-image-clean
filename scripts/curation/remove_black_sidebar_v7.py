@@ -14,6 +14,7 @@ Improvements over v6:
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import time
 from collections import Counter, defaultdict
@@ -28,6 +29,7 @@ import pandas as pd
 try:
     from .remove_black_sidebar import (
         VALID_EXTS,
+        check_separate_roots,
         clean_single_image,
         estimate_black_level,
         find_main_component,
@@ -37,6 +39,7 @@ try:
 except ImportError:  # pragma: no cover - direct script execution
     from remove_black_sidebar import (
         VALID_EXTS,
+        check_separate_roots,
         clean_single_image,
         estimate_black_level,
         find_main_component,
@@ -48,7 +51,6 @@ V7_EXTS = VALID_EXTS | {".dcm"}
 
 _G_SRC: Optional[Path] = None
 _G_DST: Optional[Path] = None
-_G_DELETE_SRC: bool = False
 _G_MASKS: dict[str, np.ndarray] = {}
 
 
@@ -198,11 +200,10 @@ def build_v7_plan(
     return tasks, masks_dict, plan_stats
 
 
-def _init_worker(src_root: str, dst_root: str, delete_src: bool, masks_dict: dict[str, np.ndarray]) -> None:
-    global _G_SRC, _G_DST, _G_DELETE_SRC, _G_MASKS
+def _init_worker(src_root: str, dst_root: str, masks_dict: dict[str, np.ndarray]) -> None:
+    global _G_SRC, _G_DST, _G_MASKS
     _G_SRC = Path(src_root)
     _G_DST = Path(dst_root)
-    _G_DELETE_SRC = delete_src
     _G_MASKS = masks_dict
 
 
@@ -235,11 +236,6 @@ def _process_one_v7(task: tuple[str, str, Optional[tuple[int, int, int, int]], O
 
     ch, cw = out_img.shape[:2]
     ok = write_image(out_img, dst_path)
-    if ok and _G_DELETE_SRC and dst_path.exists() and dst_path.stat().st_size > 0:
-        try:
-            src_path.unlink()
-        except Exception:
-            pass
     return (p_str, int(ok), was_cleaned, final_reason, ow, oh, cw, ch)
 
 
@@ -247,10 +243,10 @@ def run_v7_pipeline(
     src_root: str | Path,
     dst_root: str | Path,
     workers: int = 1,
-    delete_src: bool = False,
     audit_csv: Optional[str | Path] = None,
 ) -> pd.DataFrame:
     """Execute full two-pass v7 exam-consensus black-sidebar removal."""
+    check_separate_roots(src_root, dst_root)
     src_path = Path(src_root)
     dst_path = Path(dst_root)
     dst_path.mkdir(parents=True, exist_ok=True)
@@ -263,6 +259,11 @@ def run_v7_pipeline(
             columns=["path", "ok", "was_cleaned", "reason", "orig_w", "orig_h", "crop_w", "crop_h"]
         )
 
+    outputs = Counter(re.sub(r"\.dcm$", ".png", p, flags=re.IGNORECASE) for p in all_imgs)
+    clashes = sum(n > 1 for n in outputs.values())
+    if clashes:
+        raise ValueError(f"{clashes} output name(s) would be written twice (same name as .dcm and .png)")
+
     t0 = time.time()
     if workers <= 1:
         scan_rows = [_scan_one_v6(p) for p in all_imgs]
@@ -274,13 +275,13 @@ def run_v7_pipeline(
     print(f"[v7 Plan] total={len(all_imgs):,} stats={dict(plan_stats)}")
 
     if workers <= 1:
-        _init_worker(str(src_path), str(dst_path), delete_src, masks_dict)
+        _init_worker(str(src_path), str(dst_path), masks_dict)
         results = [_process_one_v7(t) for t in tasks]
     else:
         with ProcessPoolExecutor(
             max_workers=workers,
             initializer=_init_worker,
-            initargs=(str(src_path), str(dst_path), delete_src, masks_dict),
+            initargs=(str(src_path), str(dst_path), masks_dict),
         ) as ex:
             results = list(ex.map(_process_one_v7, tasks, chunksize=32))
 
@@ -301,11 +302,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--src", required=True, help="Source root directory")
     parser.add_argument("--dst", required=True, help="Destination root directory")
     parser.add_argument("--workers", type=int, default=8)
-    parser.add_argument(
-        "--delete-src",
-        action="store_true",
-        help="Delete source image after successful cropped write",
-    )
     parser.add_argument("--audit-csv", type=str, default=None)
     return parser.parse_args()
 
@@ -316,7 +312,6 @@ def main() -> int:
         src_root=args.src,
         dst_root=args.dst,
         workers=args.workers,
-        delete_src=args.delete_src,
         audit_csv=args.audit_csv,
     )
     return 0

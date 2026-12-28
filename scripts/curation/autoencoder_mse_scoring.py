@@ -190,9 +190,17 @@ def extract_resnet50_features(
 
     cache_path = Path(cache_dir) / "features_cache.npy"
     paths_cache = Path(cache_dir) / "paths_cache.json"
+    skipped_cache = Path(cache_dir) / "skipped_paths.json"
 
+    all_paths = sorted(
+        str(p) for p in Path(data_dir).rglob("*") if p.is_file() and p.suffix.lower() in VALID_EXTS
+    )
     if cache_path.exists() and paths_cache.exists():
-        return np.load(cache_path), json.loads(paths_cache.read_text(encoding="utf-8"))
+        cached_paths = json.loads(paths_cache.read_text(encoding="utf-8"))
+        skipped = json.loads(skipped_cache.read_text(encoding="utf-8")) if skipped_cache.exists() else []
+        if set(cached_paths) | set(skipped) != set(all_paths):
+            raise ValueError("Cached features belong to a different image set; use a new output folder")
+        return np.load(cache_path), cached_paths
 
     device = torch.device(device_str or ("cuda" if torch.cuda.is_available() else "cpu"))
     backbone = models.resnet50(weights=models.ResNet50_Weights.IMAGENET1K_V2)
@@ -208,9 +216,6 @@ def extract_resnet50_features(
         ]
     )
 
-    all_paths = sorted(
-        str(p) for p in Path(data_dir).rglob("*") if p.is_file() and p.suffix.lower() in VALID_EXTS
-    )
     feats: list[np.ndarray] = []
     valid_paths: list[str] = []
 
@@ -235,6 +240,10 @@ def extract_resnet50_features(
     Path(cache_dir).mkdir(parents=True, exist_ok=True)
     np.save(cache_path, features)
     paths_cache.write_text(json.dumps(valid_paths), encoding="utf-8")
+    skipped_paths = sorted(set(all_paths) - set(valid_paths))
+    skipped_cache.write_text(json.dumps(skipped_paths), encoding="utf-8")
+    if skipped_paths:
+        print(f"[Features] {len(skipped_paths)} unreadable image(s) left out; see {skipped_cache.name}")
     return features, valid_paths
 
 

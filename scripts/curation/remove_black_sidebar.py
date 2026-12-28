@@ -238,8 +238,16 @@ def clean_single_image(
     return cleaned[y0:y1, x0:x1], True, None
 
 
+def check_separate_roots(src_root: str | Path, dst_root: str | Path) -> None:
+    """Refuse an output folder that could overwrite source images."""
+    src, dst = Path(src_root).resolve(), Path(dst_root).resolve()
+    if src == dst or src in dst.parents or dst in src.parents:
+        raise ValueError("--src and --dst must be separate folders; source images are never modified")
+
+
 def process_tree(src_root: str | Path, dst_root: str | Path, args: argparse.Namespace) -> None:
     """Recursively process an image directory tree."""
+    check_separate_roots(src_root, dst_root)
     src_path = Path(src_root)
     all_imgs = sorted(
         p for p in src_path.rglob("*") if p.is_file() and p.suffix.lower() in VALID_EXTS
@@ -255,7 +263,7 @@ def process_tree(src_root: str | Path, dst_root: str | Path, args: argparse.Name
 
     for img_path in all_imgs:
         rel_path = img_path.relative_to(src_path)
-        dest_path = img_path if args.in_place else Path(dst_root) / rel_path
+        dest_path = Path(dst_root) / rel_path
         img = read_image(img_path)
         if img is None:
             n_failed += 1
@@ -291,9 +299,7 @@ def process_tree(src_root: str | Path, dst_root: str | Path, args: argparse.Name
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Remove endoscopy black sidebars (v6)")
     parser.add_argument("--src", required=True, help="Source image directory")
-    group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--dst", help="Destination directory")
-    group.add_argument("--in-place", action="store_true", help="Overwrite files in place")
+    parser.add_argument("--dst", required=True, help="Destination directory, separate from --src")
     parser.add_argument("--margin", type=int, default=8)
     parser.add_argument("--min-area-ratio", type=float, default=0.05)
     parser.add_argument("--threshold", type=int, default=None)
@@ -307,7 +313,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
-    process_tree(args.src, args.dst or args.src, args)
+    process_tree(args.src, args.dst, args)
     return 0
 
 
