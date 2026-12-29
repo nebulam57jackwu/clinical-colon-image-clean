@@ -152,5 +152,5 @@ PY
 > Filter metrics below measure agreement with cluster+MSE rule labels, not physician review; see the limits in `docs/09-unsupervised-curation-and-mse.md`.
 
 - **Joint UMAP (`N = 110,784`)**: Main `kNN-20` cross-domain mixing Old->New = `43.9%` (theoretical ideal `43.6%`), New->Old = `44.6%`. Island 2D centroid distances: Scope Tag `0.131`, Perianal `0.197`, Specimen `0.403`, Main-0 `0.460`.
-- **Feature Cosine Overlap (`>= 0.98`)**: `682 / 48,332` (`1.41%`) across 36 patients; `98.59%` (`47,617` images / `2,542` patients) strictly unseen.
+- **Feature Cosine Overlap (`>= 0.98`)**: `682 / 48,332` (`1.41%`) across 36 patients; after excluding all images of those patients, `47,617` images (`98.52%`) / `2,542` patients remain. (Percentage corrected 2026-12-29 from `98.59%`; counts unchanged.)
 - **Binary Curation Filter (`v2`, patient-disjoint `StratifiedGroupKFold`)**: Old Val (`N=12,486`) `AUROC = 0.9908`, `PR-AUC = 0.9951`, `Macro-F1 = 95.01%`; New Cohort inference (`N=48,332`) splits into `39,493 Usable (81.71%)` vs `8,839 Unusable (18.29%)` via `train_binary_curation_filter.py --link-mode symlink`, achieving `91.3%` Perianal recall (`0.9796` AUROC overall / `0.9797` strict unseen).
