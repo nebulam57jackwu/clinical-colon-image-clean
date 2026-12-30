@@ -1,22 +1,21 @@
 # Handoff — clinical-colon-image-clean
 
-Updated: 2026-12-28 Asia/Taipei
+Updated: 2026-12-30 Asia/Taipei
 Writer: RELEASED
 Mode: solo
-From: Claude
+From: Antigravity
 To: next project maintainer
-Checkpoint: feat/curation-umap-mse-pipeline 已納入 main，待核准合併
+Checkpoint: feat/doctor-v3-thresholds-and-pipeline-docs (branched from b26e9af)
 
 ## 1. Current State
 
 12/11 m2lab 首頁範圍已更正並恢復三欄，收錄 37 分頁、22 張聚合表和 13 個有日期週次。123 個圖像位置中 77 張聚合圖已核對 SHA，46 個含原圖或疊字的畫廊受限。這是展示工作，未新增臨床實驗。
 
-影像篩選流程（`scripts/curation/`）已完成安全修正並納入 main 的更新：不刪除或覆寫原圖、匯出不清除既有資料夾、檔名與病患代碼不含可還原識別、快取與分群名稱不符即停止。已公布數字未更動，解讀限制見 [說明](docs/09-unsupervised-curation-and-mse.md)。
+影像篩選流程（`scripts/curation/`）已完成安全修正並納入 main 的更新。12/30 已於分支 `feat/doctor-v3-thresholds-and-pipeline-docs` 新增去識別化醫師 v3 盲測 18 區門檻彙整（`docs/10-doctor-v3-thresholds-and-pipeline-plan.md`）、聚合圖（`docs/figures/fig5_umap_18regions_doctor_v3_thresholds.png`）及三方案 Pipeline 流程圖簡報 HTML（`docs/curation_pipeline_weekly_briefing.html`）；所有含真實臨床照片之藝廊與解盲 CSV 皆留於本機，未上傳公開 repo。
 
 ## 2. Next Steps
 
-影像篩選流程待醫師標註試算表的結果，才能評估臨床正確率。新資料需先看圖，再以 `--rename` 指定分群名稱。
-
+先與醫師確認預訓練目標定義（病灶專屬子集 vs 含乾淨正常黏膜之 SSL 預訓練），再針對 `MSE < 0.6`（尤其 `M0-4` / `M1-1`）、4 個 MSE 非單調轉折區（`M1-4`、`M1-2`、`M1-3`、`NewIsland-B`）及 UMAP 邊界進行補標（每段建議 5–10 張），定案後執行三方案獨立資料集驗證。
 
 先取得核准的病灶與標本 linkage CSV、真實 sidecar 及可驗證的來源，再驗證 lesion 分組、凍結 baseline 預測與獨立外部測試清冊。實際模型、外部驗證及 reader study 尚待完成。m2lab 分母、版本和日期待核。Google／Notion 分享須另查核准範圍及既有內容。
 

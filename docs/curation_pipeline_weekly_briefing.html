@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大腸鏡影像清理 Pipeline — 方案規劃與流程圖對比</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #1d4ed8;
+    --blue-bg: #eff6ff;
+    --blue-bd: #bfdbfe;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --amber-bd: #fde68a;
+    --green: #15803d;
+    --green-bg: #f0fdf4;
+    --green-bd: #bbf7d0;
+    --slate-bg: #f1f5f9;
+    --slate-bd: #cbd5e1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .page {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 30px 20px 56px;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    border-radius: 16px;
+    padding: 26px 32px;
+    margin-bottom: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+  }
+  header p {
+    margin: 0;
+    color: #cbd5e1;
+    font-size: 14px;
+  }
+  .date-badge {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: #e0f2fe;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  /* Card Section */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 26px;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+  .sec-head h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+  }
+  .sec-head span {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* Pipeline Lane */
+  .lane {
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+    background: #fff;
+  }
+  .lane:last-child { margin-bottom: 0; }
+  .lane.p1 { border-left: 5px solid var(--blue); }
+  .lane.p2a { border-left: 5px solid var(--amber); }
+  .lane.p2b { border-left: 5px solid var(--green); }
+
+  .lane-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .lane-name {
+    font-size: 16px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chip {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+  }
+  .chip-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-bd); }
+  .chip-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-bd); }
+  .chip-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-bd); }
+  .lane-sub {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  /* Flowchart Row */
+  .flow-wrap {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 820px;
+  }
+  .box {
+    flex: 1;
+    border: 1.5px solid var(--slate-bd);
+    background: var(--slate-bg);
+    border-radius: 10px;
+    padding: 12px 10px;
+    text-align: center;
+    min-height: 68px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  .box .b-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .box .b-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .box.common {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+  .box.core-blue {
+    background: var(--blue-bg);
+    border-color: var(--blue);
+  }
+  .box.core-blue .b-title { color: var(--blue); }
+  .box.core-amber {
+    background: var(--amber-bg);
+    border-color: var(--amber);
+  }
+  .box.core-amber .b-title { color: var(--amber); }
+  .box.core-green {
+    background: var(--green-bg);
+    border-color: var(--green);
+  }
+  .box.core-green .b-title { color: var(--green); }
+  .box.decision {
+    background: #fff;
+    border-style: dashed;
+    border-color: #64748b;
+  }
+  .box.out {
+    flex: 0.95;
+    padding: 8px;
+    gap: 5px;
+    background: #fff;
+    border-color: var(--border);
+  }
+  .out-pill {
+    width: 100%;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .out-ok { background: #dcfce7; color: #166534; }
+  .out-no { background: #fee2e2; color: #991b1b; }
+
+  .fork {
+    flex: 1.25;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .fork .box {
+    min-height: 44px;
+    padding: 8px 10px;
+  }
+  .arr {
+    flex: 0 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+  }
+  .arr svg { width: 20px; height: 20px; }
+
+  /* Comparison Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  th, td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    text-align: center;
+    vertical-align: middle;
+  }
+  th {
+    background: #f1f5f9;
+    font-weight: 800;
+    color: #334155;
+  }
+  th:first-child, td:first-child {
+    text-align: left;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  .col-p1 { color: var(--blue); font-weight: 700; }
+  .col-p2a { color: var(--amber); font-weight: 700; }
+  .col-p2b { color: var(--green); font-weight: 700; }
+
+  /* Roadmap */
+  .roadmap {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .rm-step {
+    flex: 1;
+    min-width: 170px;
+    background: #f8fafc;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .rm-step.final {
+    background: var(--green-bg);
+    border-color: var(--green-bd);
+  }
+  .rm-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    background: #0f172a;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .rm-step.final .rm-num { background: var(--green); }
+  .rm-title { font-size: 14.5px; font-weight: 800; }
+  .rm-desc { font-size: 12.5px; color: var(--muted); }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 14px;
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+  }
+  .leg-dot.dashed { border-style: dashed; border-color: #64748b; background: #fff; }
+  .leg-dot.core { border-color: var(--blue); background: var(--blue-bg); }
+
+  /* Key Question Callout */
+  .note {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    color: #334155;
+  }
+  .note strong { color: var(--text); }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  @media print {
+    body { background: #fff; }
+    .page { max-width: 100%; padding: 12px; }
+    .section { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <header>
+    <div>
+      <h1>大腸鏡影像過濾 Pipeline — 方案規劃</h1>
+      <p>三種候選流程對比與後續驗證計畫（待醫師標註門檻後推進）</p>
+    </div>
+    <div class="date-badge">預計作法報告 · 2026-12</div>
+  </header>
+
+  <!-- SECTION 1: THREE PIPELINE FLOWCHARTS -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>一、三種過濾 Pipeline 流程圖對比</h2>
+      <span>共用前段「去黑邊 → 提取特徵」，核心差異在於判定方式</span>
+    </div>
+
+    <!-- Pipeline 1 -->
+    <div class="lane p1">
+      <div class="lane-title">
+        <div class="lane-name">
+          方案 1：空間映射 ＋ MSE 判斷
+          <span class="chip chip-blue">映射舊地圖</span>
+        </div>
+        <div class="lane-sub">不需訓練分類器，直接對照舊資料集分佈</div>
+      </div>
+      <div class="flow-wrap">
+        <div class="flow">
+          <div class="box common">
+            <div class="b-title">新資料集影像</div>
+            <div class="b-sub">輸入影像</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box common">
+            <div class="b-title">前處理</div>
+            <div class="b-sub">去黑邊裁切</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box common">
+            <div class="b-title">特徵提取</div>
+            <div class="b-sub">影像向量表示</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="fork">
+            <div class="box core-blue">
+              <div class="b-title">映射至舊 UMAP 空間</div>
+              <div class="b-sub">找出落點區域</div>
+            </div>
+            <div class="box core-blue">
+              <div class="b-title">計算 MSE 分數</div>
+              <div class="b-sub">沿用舊有評分標準</div>
+            </div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box decision">
+            <div class="b-title">規則判定</div>
+            <div class="b-sub">區域 ＋ MSE 門檻</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box out">
+            <div class="out-pill out-ok">可用</div>
+            <div class="out-pill out-no">不可用</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pipeline 2A -->
+    <div class="lane p2a">
+      <div class="lane-title">
+        <div class="lane-name">
+          方案 2A：二元分類器
+          <span class="chip chip-amber">直接判可用 / 不可用</span>
+        </div>
+        <div class="lane-sub">最精簡單步推論，門檻規則直接內嵌於模型中</div>
+      </div>
+      <div class="flow-wrap">
+        <div class="flow">
+          <div class="box common">
+            <div class="b-title">新資料集影像</div>
+            <div class="b-sub">輸入影像</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box common">
+            <div class="b-title">前處理</div>
+            <div class="b-sub">去黑邊裁切</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box common">
+            <div class="b-title">特徵提取</div>
+            <div class="b-sub">影像向量表示</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box core-amber" style="flex: 1.25;">
+            <div class="b-title">二元分類器</div>
+            <div class="b-sub">依既有可用／不可用標籤訓練</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box decision">
+            <div class="b-title">機率切點</div>
+            <div class="b-sub">直接二分</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box out">
+            <div class="out-pill out-ok">可用</div>
+            <div class="out-pill out-no">不可用</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pipeline 2B -->
+    <div class="lane p2b">
+      <div class="lane-title">
+        <div class="lane-name">
+          方案 2B：多元分類器 ＋ MSE 判斷
+          <span class="chip chip-green">分群類別 ＋ 彈性門檻</span>
+        </div>
+        <div class="lane-sub">先預測屬於哪個影像區塊，再套用門檻規則決定留存</div>
+      </div>
+      <div class="flow-wrap">
+        <div class="flow">
+          <div class="box common">
+            <div class="b-title">新資料集影像</div>
+            <div class="b-sub">輸入影像</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box common">
+            <div class="b-title">前處理</div>
+            <div class="b-sub">去黑邊裁切</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box common">
+            <div class="b-title">特徵提取</div>
+            <div class="b-sub">影像向量表示</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="fork">
+            <div class="box core-green">
+              <div class="b-title">多元分類器</div>
+              <div class="b-sub">預測所屬區塊類別</div>
+            </div>
+            <div class="box core-green">
+              <div class="b-title">計算 MSE 分數</div>
+              <div class="b-sub">評估影像異常程度</div>
+            </div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box decision">
+            <div class="b-title">規則判定</div>
+            <div class="b-sub">類別 ＋ MSE 門檻</div>
+          </div>
+          <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+          <div class="box out">
+            <div class="out-pill out-ok">可用</div>
+            <div class="out-pill out-no">不可用</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="leg-item"><span class="leg-dot"></span> 共用前處理步驟</div>
+      <div class="leg-item"><span class="leg-dot core"></span> 各方案核心差異</div>
+      <div class="leg-item"><span class="leg-dot dashed"></span> 門檻／規則判定點</div>
+    </div>
+  </section>
+
+  <!-- SECTION 2: BRIEF COMPARISON -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>二、三方案重點差異</h2>
+      <span>重點評估：可解釋性、彈性（改門檻是否重訓）與維護成本</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>比較面向</th>
+            <th class="col-p1">方案 1：空間映射 ＋ MSE</th>
+            <th class="col-p2a">方案 2A：二元分類器</th>
+            <th class="col-p2b">方案 2B：多元分類器 ＋ MSE</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>核心概念</td>
+            <td>把新圖放回舊 UMAP 看位置</td>
+            <td>直接學習「可用 / 不可用」</td>
+            <td>先辨識影像區塊，再套門檻</td>
+          </tr>
+          <tr>
+            <td>可解釋性</td>
+            <td>高（看得到落點與鄰近舊圖）</td>
+            <td>低（僅輸出單一判斷結果）</td>
+            <td>高（知道被歸為哪類區塊）</td>
+          </tr>
+          <tr>
+            <td>調整門檻 / 換任務</td>
+            <td>免重訓，直接調整規則</td>
+            <td>需重新訓練分類器</td>
+            <td>免重訓，直接調整規則</td>
+          </tr>
+          <tr>
+            <td>推論時需保留參考資料</td>
+            <td>需要（舊資料集座標／特徵）</td>
+            <td>不需要</td>
+            <td>不需要</td>
+          </tr>
+          <tr>
+            <td>主要優點</td>
+            <td>直覺、易與醫師討論邊界</td>
+            <td>流程最單純、開發成本最低</td>
+            <td>兼具彈性、可解釋性與擴充性</td>
+          </tr>
+          <tr>
+            <td>主要限制</td>
+            <td>映射需比對大量舊資料</td>
+            <td>無法分辨剔除原因或細分任務</td>
+            <td>少數小群樣本較少，需留意平衡</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note">
+      <strong>討論重點：</strong>若規則固定且只服務單一任務，<strong>方案 2A</strong> 最簡潔；若希望未來可依不同研究任務彈性調整保留區塊與 MSE 門檻，<strong>方案 1</strong> 與 <strong>方案 2B</strong> 皆免重訓，差別在於是否需持續依賴舊資料集進行映射。
+    </div>
+  </section>
+
+  <!-- SECTION 3: OVERALL VALIDATION PLAN -->
+  <section class="section">
+    <div class="sec-head">
+      <h2>三、後續執行與驗證計畫</h2>
+      <span>以全新資料集 → 下游分類任務 → 醫師複核準確率作為最終比較依據</span>
+    </div>
+    <div class="roadmap">
+      <div class="rm-step">
+        <span class="rm-num">1</span>
+        <div class="rm-title">醫師完成標註</div>
+        <div class="rm-desc">確認各區塊可用性與建議 MSE 切點，確立篩選標準。</div>
+      </div>
+      <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="rm-step">
+        <span class="rm-num">2</span>
+        <div class="rm-title">建立三種 Pipeline</div>
+        <div class="rm-desc">依定案標準建立方案 1、2A、2B 之過濾流程。</div>
+      </div>
+      <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="rm-step">
+        <span class="rm-num">3</span>
+        <div class="rm-title">套用全新資料集</div>
+        <div class="rm-desc">將新一批獨立資料分別以三種方案產出清理結果。</div>
+      </div>
+      <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="rm-step">
+        <span class="rm-num">4</span>
+        <div class="rm-title">下游分類任務測試</div>
+        <div class="rm-desc">比較未清理與各方案清理後，對分類表現的影響。</div>
+      </div>
+      <div class="arr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+      <div class="rm-step final">
+        <span class="rm-num">5</span>
+        <div class="rm-title">醫師檢核準確率</div>
+        <div class="rm-desc">抽檢清理結果並確認最終準確率，選定正式採用方案。</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>大腸鏡影像自動清理規劃簡報 · 僅呈現流程與方案架構</footer>
+</div>
+</body>
+</html>

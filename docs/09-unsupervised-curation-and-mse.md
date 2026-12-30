@@ -117,3 +117,9 @@
   - 相對於 New UMAP+MSE 規則標籤（與訓練標籤同一套方法，並非獨立標準），跨集 `AUROC = 0.9796`（嚴格排除重複病患 `47,617` 張亦為 `0.9797`，肛周毛攔截 `91.39%`）。
 
 ![Cross-Dataset Binary Curation Summary](figures/fig4_report_ready_cross_dataset_summary.png)
+
+---
+
+## 6. 後續醫師 v3 盲測門檻與 Pipeline 規劃
+
+細分 18 區（Main 9 K-Means + Islands + Noise）之醫師 v3 標註門檻整理、MSE 分界矛盾分析與三方案（空間映射 / 二元分類 / 多元分類 + MSE）流程規劃，見 [`docs/10-doctor-v3-thresholds-and-pipeline-plan.md`](10-doctor-v3-thresholds-and-pipeline-plan.md) 與 [`docs/curation_pipeline_weekly_briefing.html`](curation_pipeline_weekly_briefing.html)。

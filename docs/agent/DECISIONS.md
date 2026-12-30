@@ -129,3 +129,11 @@ held-out domain options only with a separately verified training inventory.
 - Split export stops when the output already holds files. Exported names are row numbers; workbook patient codes are random, with a local `.key.csv`.
 - Reviewed cluster names are given explicitly with `--rename`; the filter stops if they are missing.
 - Published numbers are unchanged. The docs now state that filter metrics measure agreement with rule labels.
+
+## 2026-12-30 — Publish de-identified Doctor v3 threshold summary and pipeline briefing
+
+- **Context**: Publish the 18-region Doctor v3 threshold table, aggregate UMAP threshold/heatmap figure, MSE non-monotonicity analysis, and 3-pipeline comparison briefing HTML on a dedicated feature branch.
+- **Decisions**:
+  1. Upload only de-identified aggregate artifacts: `docs/10-doctor-v3-thresholds-and-pipeline-plan.md`, `docs/curation_pipeline_weekly_briefing.html`, and `docs/figures/fig5_umap_18regions_doctor_v3_thresholds.png`.
+  2. Keep clinical thumbnail galleries (`fig2_mse_contradiction_gallery.jpg`, `check_doctor_criteria.jpg`), the base64-embedded clinician workbench (`NTU_Endoscopy_Doctor_Annotation_v3.html`), and all unblinded/backend CSVs strictly offline outside GitHub.
+  3. Document the frozen Autoencoder contract for both Pipeline 1 (UMAP mapping + MSE) and Pipeline 2B (Multi-class classifier + MSE), and flag the lesion-centric vs SSL-mucosa criterion caveat before supplemental boundary annotation.
